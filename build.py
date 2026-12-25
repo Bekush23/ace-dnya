@@ -7,9 +7,11 @@ URL={"ru":SITE,"en":SITE+"en/"}
 parts={"/*THEME*/":"src/theme.js","/*RU*/":"src/i18n/ru.json","/*EN*/":"src/i18n/en.json","/*I18N*/":"src/i18n.js","/*CSS3D*/":"src/scene3d.css","/*CORE*/":"src/core.js","/*SAVE*/":"src/save.js","/*DUEL*/":"src/duel.js","/*ALBUM*/":"src/album.js","/*THREE*/":"vendor/three.min.js","/*SCENE3D*/":"src/scene3d.js","/*SOUND*/":"src/sound.js","/*DB*/":"data/db.json","/*OLD*/":"data/legacy.json"}
 src=(r/"src/index.src.html").read_text()
 e=lambda s:html.escape(s,quote=True)
+hue=lambda n:re.search(rf"\b{n} = '(#\w+)'",(r/"src/theme.js").read_text())[1]   # цвета значка тоже из палитры
+ICON="data:image/svg+xml;base64,"+base64.b64encode(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="{hue("night")}"/><path d="M16 4v8M16 20v8M4 16h8M20 16h8" stroke="{hue("main")}" stroke-width="4"/><circle cx="16" cy="16" r="2" fill="{hue("main")}"/></svg>'.encode()).decode()
 def head(l,t):
     m=lambda k,v,a="property":f'<meta {a}="{k}" content="{e(v)}">'
-    return "\n".join([m("description",t["meta.desc"],"name"),m("claude:search",t["meta.search"],"name"),f'<link rel="canonical" href="{URL[l]}">',
+    return "\n".join([m("description",t["meta.desc"],"name"),m("claude:search",t["meta.search"],"name"),f'<link rel="icon" href="{ICON}">',f'<link rel="canonical" href="{URL[l]}">',
       *(f'<link rel="alternate" hreflang="{k}" href="{u}">' for k,u in [*URL.items(),("x-default",URL["en"])]),
       m("og:type","website"),m("og:site_name",t["title"]),m("og:title",t["title"]),m("og:description",t["meta.desc"]),m("og:url",URL[l]),m("og:locale",{"ru":"ru_RU","en":"en_US"}[l]),
       m("og:image",URL[l]+"og.jpg"),m("og:image:width","1200"),m("og:image:height","630"),m("twitter:card","summary_large_image","name")])
