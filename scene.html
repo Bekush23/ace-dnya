@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>scene3d</title><link rel="icon" href="data:,">
+<script src="src/theme.js"></script><link rel="stylesheet" href="src/scene3d.css">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);font:16px/1.4 system-ui,sans-serif;overflow:hidden;color:var(--text)}
+#stage{position:fixed;inset:0;overflow:hidden}#stage canvas{width:100%;height:100%;display:block}
+#x2{position:absolute;right:16px;bottom:96px;font-weight:900;font-size:40px;color:var(--main);text-shadow:0 2px 6px var(--shade)}
+#sec{position:absolute;left:50%;top:10px;transform:translateX(-50%);color:var(--main);background:var(--plate);border-radius:4px;padding:2px 16px;font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}#sec.low{background:var(--bad);color:var(--on)}
+#panel{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:12px;background:var(--plate)}
+button,select{font:inherit;font-weight:700;color:var(--text);background:var(--raise-2);border:0;border-radius:4px;min-height:44px;padding:0 14px;cursor:pointer}button:hover{background:var(--line)}button:focus-visible{outline:3px solid var(--main);outline-offset:2px}#gold[aria-pressed=true]{background:var(--main);color:var(--on)}#info{font-size:13px;opacity:.85;font-variant-numeric:tabular-nums}
+</style></head><body>
+<div id="stage"><canvas id="c" aria-label="scene3d"></canvas><div id="hud" class="s-hud"></div><div id="sec">25</div><div id="x2" hidden>x2</div></div>
+<div id="panel"><button data-k="hit">hit</button><button data-k="head">head</button><button data-k="ace">ace</button><button data-k="miss">miss</button><button data-k="timeout">timeout</button><button id="gold" aria-pressed="false">x2</button><button id="late">last 5 s</button><button id="again">round</button><span id="info"></span></div>
+<script src="vendor/three.min.js"></script><script src="src/scene3d.js"></script><script src="src/sound.js"></script>
+<script>
+const $=i=>document.getElementById(i),Q=new URLSearchParams(location.search),manual=Q.has('manual');
+const snd=AceSound.create('ace-day-snd');
+const ace=AceScene.create($('c'),{say:k=>({tier3:'ace',you:'me',bots:['bot 1','bot 2','bot 3','bot 4','bot 5']})[k],on:(n,k)=>snd.play(n,k),hud:$('hud'),manual,reduced:matchMedia('(prefers-reduced-motion:reduce)').matches||Q.has('reduced')});
+let t0=performance.now(),look=0,going=true,again=0,turn=0;window.ace=ace;
+if(!ace)$('info').textContent='no WebGL';
+else{
+ const size=()=>{const w=innerWidth,h=innerHeight,p=$('panel').offsetHeight;$('x2').style.bottom=p+8+'px';ace.resize(w,h,{x:0,y:0,w,h:h-p})};
+ const round=()=>{clearTimeout(again);turn++;t0=performance.now();going=true;ace.startRound({look:look++})};
+ const names=['s1mple','donk','ZywOo','m0NESY','f0rest'];
+ const go=k=>{if(!going&&k!=='miss')round();const end=k!=='miss',mine=turn;if(end)going=false;ace.play(k,{name:names[look%5],double:$('gold').getAttribute('aria-pressed')==='true'}).then(()=>{if(end&&!manual&&mine===turn)again=setTimeout(round,900)})};
+ window.go=go;window.round=round;
+ document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>go(b.dataset.k));
+ $('gold').onclick=()=>{const v=$('gold').getAttribute('aria-pressed')!=='true';$('gold').setAttribute('aria-pressed',v);$('x2').hidden=!v;ace.setDouble(v)};
+ $('late').onclick=()=>{if(!going)round();t0=performance.now()-20000};$('again').onclick=round;$('stage').onclick=()=>ace.skip();
+ addEventListener('resize',size);size();round();
+ setInterval(()=>{const l=Math.max(0,25-(performance.now()-t0)/1000);if(going){$('sec').textContent=Math.ceil(l);$('sec').classList.toggle('low',l<=5);ace.setTime(l/25,l);if(l<=0&&!manual)go('timeout')}
+  $('info').textContent=`${Math.round(ace.fps)} fps, q ${4-ace.quality.level}/4`},100);
+}
+</script></body></html>
