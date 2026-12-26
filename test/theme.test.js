@@ -6,6 +6,8 @@ test('все цвета лежат только в src/theme.js',()=>{for(const 
 test('каждая переменная интерфейса есть в теме',()=>{const s=['src/index.src.html','src/scene3d.css','scene.html'].map(f=>fs.readFileSync(R+f,'utf8')).join('');for(const [,v] of s.matchAll(/var\(--([\w-]+)/g))if(!['vh','vt','ph','gh','sh','cx','cy','k','n','m','cw'].includes(v))A.ok(T.css[v],v)});
 test('контраст пар темы не ниже 4,5:1',()=>{const c=T.css,bg=c.bg,plate=over(c.plate,'#ffffff'),raise=over(c.raise,bg),r2=over(c['raise-2'],bg),mvp=over(c.mvp,raise),out=[];
  const pairs=[['текст на фоне',c.text,bg],['текст на плашке поверх самой светлой сцены',c.text,plate],['таймер на плашке',c.main,plate],['текст на карточке',c.text,raise],['текст на строке MVP',c.text,mvp],['текст на второстепенной кнопке',c.text,r2],['текст на главной кнопке',c.on,c.main],['главная кнопка под курсором',c.on,c['main-lit']],['текст в поле ввода',c['field-text'],c.field],['подсказка в поле',c.hint,c.field],['ошибка',c.bad,bg],['текст на ошибке и последних 5 секундах',c.on,c.bad],
-  ...['Мимо','Попадание','Хедшот','Эйс'].flatMap((n,i)=>[[n+' на фоне',T.result[i],bg],[n+' в ленте',T.result[i],i>1?plate:bg],['знак на цвете «'+n+'»',c.on,T.result[i]]])];
+  ...['Мимо','Попадание','Хедшот','Эйс'].flatMap((n,i)=>[[n+' на фоне',T.result[i],bg],[n+' в ленте',T.result[i],i>1?plate:bg],['знак на цвете «'+n+'»',c.on,T.result[i]]]),
+  ['текст на «верно»',c.on,c.right],['текст на «близко»',c.on,c.near],['ник на фоне «верно»',c.right,bg],['«близко» под полем ввода',c.near,bg]];
  for(const [n,a,b] of pairs){const k=K(a,b);out.push(k.toFixed(1).padStart(5)+'  '+n);A.ok(k>=4.5,n+' '+k.toFixed(2))}console.log(out.join('\n'))});
-test('квадратики для друзей',()=>A.deepEqual(T.marks,['⬛','🟦','🟪','🟨']));
+test('квадратики для друзей',()=>{A.deepEqual(T.marks,['⬛','🟦','🟪','🟨']);A.deepEqual(T.signs,['⬛','🟨','🟩'])});
+test('цвета ответа отдельно от редкости',()=>{A.deepEqual(T.result,['#8a86a8','#5b9dff','#c77dff','#ffc83d']);A.deepEqual([T.css.right,T.css.near,T.css.on],['#4ade80','#ffc83d','#171a38']);A.equal(T.css.ace,T.result[3]);A.equal(T.css.head,T.result[2])});

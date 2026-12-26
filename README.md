@@ -24,7 +24,7 @@
 |---|---|
 | Тексты интерфейса | `src/i18n/ru.json`, `src/i18n/en.json` |
 | Формулировки заданий | `data/templates.py` |
-| Цвета | `src/theme.js` |
+| Цвета | `src/theme.js`: `result` для редкости в «7 раундах», `answer` для верно, близко, мимо в «Дыме» и «Трансферах» |
 | Правила, подбор ников, задания дня | `src/core.js` |
 | «Кто в дыму?»: правила и экран | `src/smoke.js`, `src/smoke-ui.js` |
 | «Трансферы»: правила и экран | `src/transfers.js`, `src/transfers-ui.js` |

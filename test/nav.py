@@ -1,5 +1,5 @@
 """Выход, меню, следующий режим, итог дня, статистика, «Ошибка в данных»: все три режима подряд с победой или поражением.
-Запуск: python3 test/nav.py [папка] [ширина] [ru|en] [win|lose]"""
+Запуск: python3 test/nav.py [папка] [ширина] [ru|en] [win|lose]. ACE_URL=https://... проверяет опубликованный сайт."""
 import json,os,pathlib,re,sys,urllib.parse
 from playwright.sync_api import sync_playwright as sp
 from _ui import go
@@ -9,11 +9,11 @@ CNT={}
 for p in P: CNT[p["n"].lower()]=CNT.get(p["n"].lower(),0)+1
 def say(ok,t):
     global bad; bad+=not ok; print("да " if ok else "НЕТ",f"[{WD} {LG} {'победа' if WIN else 'поражение'}]",t,flush=True)
-U="http://ace.test/"; HTML=(R/"index.html").read_text(); W="http://before.test/"
+LIVE=os.environ.get("ACE_URL"); U=LIVE or "http://ace.test/"; HTML=(R/"index.html").read_text(); W="http://before.test/"
 with sp() as p:
     b=p.chromium.launch(channel="chrome",args=["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist"]); m=WD<600; err=[]
     c=b.new_context(locale="ru-RU" if LG=="ru" else "en-US",viewport=dict(width=WD,height=800),device_scale_factor=2 if m else 1,has_touch=m,is_mobile=m)
-    c.route("**/*",lambda r:r.fulfill(body=HTML if r.request.url.startswith(U) else "<p>before</p>",content_type="text/html; charset=utf-8"))
+    c.route("**/*",lambda r:r.continue_() if LIVE and r.request.url.startswith(U) else r.fulfill(body=HTML if r.request.url.startswith(U) else "<p>before</p>",content_type="text/html; charset=utf-8"))
     g=c.new_page(); g.on("pageerror",lambda e:err.append(str(e))); g.add_init_script("Date.now=(o=>()=>o()+3*864e5)(Date.now);window.clip=[];Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>{clip.push(t)}}});Object.defineProperty(navigator,'share',{value:undefined})")
     g.goto(W); g.goto(U); g.wait_for_timeout(700); shot=lambda n,f=False:g.screenshot(path=OUT/f"nav-{LG}-{WD}-{'w' if WIN else 'l'}-{n}.png",full_page=f)
     vis=lambda s:g.is_visible(s); wide=lambda:g.evaluate("document.documentElement.scrollWidth<=innerWidth"); box=lambda s:g.locator(s).first.bounding_box()
@@ -64,6 +64,7 @@ with sp() as p:
     g.wait_for_selector("#tfres:not([hidden])",timeout=9000); end("#trans","trans",T["de.open"]); bug("#trans",N[t])
     # итог дня
     g.click("#trans .nxt"); g.wait_for_selector("#depic:not([hidden])"); g.wait_for_timeout(200); tot=int(g.inner_text("#den")); L=[int(re.search(r"\d+",x).group()) for x in g.locator("#derows strong").all_inner_texts()]; say(sum(L)==tot and len(L)==3 and (tot>200 if WIN else tot==0) and cut()==[] and wide(),f"итог дня {tot} = {L} {cut()}"); shot("day",True)
+    K=g.evaluate("[...document.querySelectorAll('#derows li')].map(l=>[...l.querySelectorAll('.cells i')].map(e=>getComputedStyle(e).backgroundColor))"); GR="rgb(74, 222, 128)"; RAR=["rgb(91, 157, 255)","rgb(199, 125, 255)","rgb(255, 200, 61)"]; say(GR not in K[0] and [GR in K[1],GR in K[2]]==[WIN,WIN] and not any(x in RAR for x in K[1]+K[2]) and (set(K[0])==set(RAR))==WIN,"клетки итога: в «7 раундах» цвета редкости, в остальных угадано зелёным")
     g.click("#decopy"); s=g.evaluate("clip.at(-1)"); say(len(s.split("\n"))>=4 and not any(n in s for n in used+[N[t],N[Q["order"][day-1]]]) and str(tot) in s,"текст без ников: "+s.replace("\n"," / ")); back("итог дня")
     say(vis("#daygo") and g.inner_text("#dayn")==T["de.n"].replace("{n}","3") and cut()==[] and max(x.bounding_box()["y"]+x.bounding_box()["height"] for x in g.locator(".mode").all())<=800,f"{g.inner_text('#dayn')}, режимы видны {cut()}"); shot("menu3")
     g.click("#stat"); say(g.locator("#stbox .stat").count()==3 and g.locator("#stbox .chart").count()==2 and cut()==[] and wide(),f"статистика {cut()}"); shot("stats",True)

@@ -24,10 +24,10 @@ function tfPlaces(n,w){if(w<700){const jog=[0,13,4,16,7];return{wide:false,h:n*4
 const tfLine=(a,b,cw)=>{const [x,y]=a,[u,v]=b;if(cw&&Math.abs(x-u)<40)return`M${x} ${y}C${x+cw*.62} ${y} ${u+cw*.62} ${v} ${u} ${v}`;if(!cw){const m=(y+v)/2;return`M${x} ${y}C${x} ${m} ${u} ${m} ${u} ${v}`}const m=(x+u)/2;return`M${x} ${y}C${m} ${y} ${m} ${v} ${u} ${v}`};
 const TFST=['','tf.loan','tf.sub','tf.try','tf.bench'];
 const tfNick=x=>nick(x.w?x.g[x.g.length-1]:x.t);
-/* fresh: номер точки, которая только что открылась; run: золотая вспышка по всему маршруту */
+/* fresh: номер точки, которая только что открылась; run: зелёная вспышка по всему маршруту */
 function tfMap(fresh,run){const x=TF.x,C=TB.career(x.t),done=transDone(x),open=done?C.length:transOpen(x),M=$('tfmap'),n=C.length+1,{p,h,wide,cw}=tfPlaces(n,M.clientWidth||328),R=$('tfroute'),V=$('tfsvg');
- M.style.height=h+'px';M.classList.toggle('wide',wide);V.setAttribute('viewBox',`0 0 ${M.clientWidth||328} ${h}`);
- let s='';for(let i=1;i<n;i++){const on=i<open||done&&i===open;s+=`<path pathLength="1" class="${on?'on':'off'}${i===fresh?' new':''}" d="${tfLine(p[i-1],p[i],cw)}"/>`}
+ M.style.height=h+'px';M.classList.toggle('wide',wide);M.classList.toggle('won',!!x.w);V.setAttribute('viewBox',`0 0 ${M.clientWidth||328} ${h}`);
+ let s='';for(let i=1;i<n;i++){const on=i<open||done&&i===open;s+=`<path pathLength="1" class="${on?'on':'off'}${i===fresh?' new':''}${run?' lit':''}" style="--n:${i};--m:${n}" d="${tfLine(p[i-1],p[i],cw)}"/>`}
  if(run)s+=`<path pathLength="1" class="run" d="${p.slice(1).map((q,i)=>tfLine(p[i],q,cw).replace(i?/^M[^C]*/:'','')).join('')}"/>`;V.innerHTML=s;
  R.textContent='';p.forEach(([a,b],i)=>{const last=i===n-1,on=i<open||last&&done,li=el('li',(on?'on':'off')+(i<x.s?' free':'')+(last?' end':'')+(i===fresh?' new':'')+(run?' lit':'')),c=C[i];li.style.setProperty('--n',i);li.style.setProperty('--m',n);li.style.left=a+'px';li.style.top=b+'px';if(wide)li.style.setProperty('--cw',cw+'px');
   li.append(el('i','',last||i<x.s?'':on?''+(i+1-(x.s||0)):'?'));const t=el('div');
@@ -46,7 +46,7 @@ function tfResult(){const x=TF.x,p=DB.players[SB.ix.get(x.w?x.g[x.g.length-1]:x.
  put('tfshare','pic.share');$('tfshare').hidden=TF.kind==='train';$('tfmore').hidden=TF.kind!=='train';if(!$('tfbox').hidden)$('tfbox').value=tfShareText();tfFacts()}
 function tfFacts(){if(!TF||$('trans').hidden||!transDone(TF.x))return;const now=Date.now(),l=nextDayAt(now)-now,n=TRANSMODE.stat(dayIndex(now)).streak;
  $('tffacts').textContent=TF.kind==='day'&&n?tr('sm.next',{streak:tr('streak',{n}),h:Math.floor(l/36e5),m:Math.floor(l/6e4)%60}):tr('sm.noday')}
-function tfNote(k,p,bad){const m=$('tfmsg');m.textContent=k?tr(k,p):'';m.classList.toggle('bad',!!bad)}
+function tfNote(k,p,bad){const m=$('tfmsg');m.textContent=k?tr(k,p):'';m.classList.toggle('bad',!!bad);m.classList.toggle('near',k==='tf.note.fits')}
 
 /* ---------- ход ---------- */
 const tfUsed=()=>TF.x.g.filter(Boolean).map(p=>SB.ix.get(p)).filter(i=>i!=null);
@@ -55,7 +55,7 @@ function tfStep(q){const x=TF.x;if(acting||transDone(x))return;const r=q?transCh
  $('tq').value='';const touch=matchMedia('(pointer:coarse)').matches;if(touch)$('tq').blur();save();
  if(transDone(x))return tfFinish();tfNote(q?r==='fits'?'tf.note.fits':'tf.note.miss':'',{nick:q?nick(q):''},r==='miss');const now=transOpen(x);tfDraw(now>was?now-1:-1);snd.play(now>was?'clank':'shell');
  if(now>was&&touch)$('tfroute').children[now-1].scrollIntoView({block:'nearest',behavior:'smooth'});if(!touch)$('tq').focus({preventScroll:true})}
-function tfFinish(){const at=TF,x=TF.x,won=!!x.w,ms=won?1500:500;$('tq').blur();tfNote('');acting=true;tfDraw(-1,won);if(won){snd.play('shot');snd.play('ace',0,.9);tfGold=setTimeout(()=>{if(TF===at&&!$('trans').hidden)gold()},1100)}else snd.play('fall');
+function tfFinish(){const at=TF,x=TF.x,won=!!x.w,ms=won?1500:500;$('tq').blur();tfNote('');acting=true;tfDraw(-1,won);if(won){snd.play('shot');snd.play('ace',0,.9);tfGold=setTimeout(()=>{if(TF===at&&!$('trans').hidden)gold(1)},1100)}else snd.play('fall');
  tfEnd=setTimeout(()=>{acting=false;if(TF!==at||$('trans').hidden)return;$('tfres').hidden=false;$('tfres').scrollIntoView({block:'nearest',behavior:'smooth'})},ms)}
 let tfGold=0;
 const TP=picker({f:'tff',q:'tq',l:'tl',used:tfUsed,guess:i=>{const p=DB.players[i];if(TF.x.g.includes(p.id)){TP.list([]);$('tq').select();return TP.shake('sm.used',{nick:p.n})}tfStep(p.id)},note:tfNote});

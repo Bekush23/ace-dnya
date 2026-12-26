@@ -39,10 +39,10 @@ function smNote(k,p,bad){const m=$('smsg');m.textContent=k?tr(k,p):'';m.classLis
 
 /* ---------- дым ---------- */
 const smThick=x=>1-.72*x.g.length/TRIES;                   // за 7 промахов редеет, но до конца партии не исчезает
-function smFlat(q,name,won){$('fog').classList.add('on');$('fogc').style.opacity=q*.8;doors2d(1);word(name||'',won?3:null)}
+function smFlat(q,name,won){$('fog').classList.add('on');$('fogc').style.opacity=q*.8;doors2d(1);word(name||'',won?'right':null)}
 function smScene(enter){const x=SM.x,done=smokeDone(x),q=done?.3:smThick(x),look=x.t%5;if(!A)return smFlat(done?0:q,done&&nick(x.t),smokeWon(x));
  if(enter){A.startRound();A.smoke(q,{look});if(done){A.play('unveil',{name:nick(x.t),win:smokeWon(x)});A.skip()}}else A.smoke(q)}
-async function smEnd(){const x=SM.x,won=smokeWon(x),at=SM;$('sq').blur();scrollTo(0,0);if(!A){smFlat(0,nick(x.t),won);snd.play('smoke');if(won){snd.play('shot',0,.3);snd.play('ace',0,.4);gold()}return}
+async function smEnd(){const x=SM.x,won=smokeWon(x),at=SM;$('sq').blur();scrollTo(0,0);if(!A){smFlat(0,nick(x.t),won);snd.play('smoke');if(won){snd.play('shot',0,.3);snd.play('ace',0,.4);gold(1)}return}
  acting=true;$('smres').hidden=true;const late=setTimeout(()=>A?.skip(),6e3);await A.play('unveil',{name:nick(x.t),win:won});clearTimeout(late);acting=false;if(SM===at&&!$('smoke').hidden)$('smres').hidden=false}
 
 /* ---------- ввод ---------- */

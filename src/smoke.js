@@ -80,7 +80,7 @@ function mergeSmoke(a, b) {
   return { ...a, ...o };
 }
 function smokeText(day, B, x, url) {
-  const M = (typeof THEME !== 'undefined' ? THEME : require('./theme.js')).marks, sign = [M[0], M[2], M[3]], t = B.ix.get(x.t);
+  const sign = (typeof THEME !== 'undefined' ? THEME : require('./theme.js')).signs, t = B.ix.get(x.t);
   const rows = x.g.map(p => B.ix.has(p) ? hints(B, B.ix.get(p), t, day).map(h => sign[h.s]).join('') : sign[0].repeat(COLS.length));
   return [Lang.t('sm.share', { day, n: smokeWon(x) ? x.g.length : 'X', of: TRIES }), ...rows, ...(url ? [url] : [])].join('\n');
 }

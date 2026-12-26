@@ -5,11 +5,13 @@ const THEME = (() => {
   const sky = '#2b3160', horizon = '#e58a5b', wall = '#4a3f73', edge = '#6a5687', door = '#1b7f8c', ground = '#ffd27a';
   const result = ['#8a86a8', '#5b9dff', '#c77dff', '#ffc83d'];                      // мимо, попадание, хедшот, эйс
 
+  const answer = [result[0], '#ffc83d', '#4ade80'];                                 // «Дым» и «Трансферы»: мимо, близко, верно. С редкостью не связаны
+
   const css = {
     bg: night, text, main, 'main-lit': '#ffe0a3', on: night, bad, field: white, 'field-text': night, hint: '#5f5c7c',
-    miss: result[0], hit: result[1], head: result[2], ace: result[3], door, wall, edge,
+    miss: result[0], hit: result[1], head: result[2], ace: result[3], near: answer[1], right: answer[2], door, wall, edge,
     plate: a(night, .9), raise: a(text, .09), 'raise-2': a(text, .17), line: a(text, .2), rim: a(text, .55),
-    shade: a(black, .65), mvp: a(result[3], .16), 'bad-glow': a(bad, .9), 'ace-glow': a(result[3], .95), 'ace-soft': a(result[3], .55), outline: a(night, .85),
+    shade: a(black, .65), mvp: a(result[3], .16), 'bad-glow': a(bad, .9), 'ace-glow': a(result[3], .95), 'ace-soft': a(result[3], .55), 'right-glow': a(answer[2], .95), 'right-soft': a(answer[2], .55), outline: a(night, .85),
     map: '#20264c', 'map-lit': '#2a3160', 'map-line': '#3a4277',   // тактическая карта в «Трансферах»
     // нарисованные двери, если 3D недоступно
     'f-wall': wall, 'f-top': '#3a3365', 'f-trim': '#3a3160', 'f-edge': edge, 'f-sky': horizon, 'f-sun': '#ffe3ab', 'f-far': '#7a4a72', 'f-glass': main, 'f-ground': ground, 'f-line': '#c98f5c',
@@ -52,7 +54,7 @@ const THEME = (() => {
     // винтовка и руки от первого лица
     rifle: '#353a3d', rifleLit: '#4a5054', rifleDark: '#1d2022', stock: '#b9925a', stockLine: '#8d6c3d', rifleTag: '#c8a24a', gloveMe: '#5b4630', gloveDark: '#3c2e20', sleeve: '#8a7f55', cuff: '#6f6643'
   };
-  const T = { result, css, scene, night, text, main, wall, edge, door, horizon, ground, marks: ['⬛', '🟦', '🟪', '🟨'], blank: '⬜' };
+  const T = { result, answer, css, scene, night, text, main, wall, edge, door, horizon, ground, marks: ['⬛', '🟦', '🟪', '🟨'], signs: ['⬛', '🟨', '🟩'], blank: '⬜' };
   if (typeof document !== 'undefined') {
     for (const k in css) document.documentElement.style.setProperty('--' + k, css[k]);
     const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = night;
