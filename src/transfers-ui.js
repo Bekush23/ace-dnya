@@ -4,9 +4,9 @@ const TB=transBase(DB,TX);
 let TF=null,tfEnd=0;                                       // TF: {kind: 'day'|'arc'|'train', day, x: партия}; tfEnd: таймер заставки в конце
 const tfAll=()=>S.tf||={days:{},arc:{}};
 const tfGood=x=>x&&TB.has(x.t)?x:undefined;
-const tfNew=t=>({t,n:TB.career(t).length,g:[]});
+const tfNew=t=>({t,n:TB.career(t).length,...(TB.free(t)&&{s:TB.free(t)}),g:[]});
 const tfRes=x=>x&&transDone(x)?tr('pts',{n:transScore(x)}):'';
-function tfStart(kind,day,x){const c=TB.career(x.t).length;if(!transDone(x)&&x.n!==c)x=Object.assign(x,tfNew(x.t));      // в новой базе у игрока стало больше команд: партия сначала
+function tfStart(kind,day,x){const c=TB.career(x.t).length;if(!transDone(x)&&(x.n!==c||!x.g.length))x=Object.assign(x,tfNew(x.t));      // в новой базе у игрока стало больше команд: партия сначала
  TF={kind,day,x};S.dev||='local';clearTimeout(tfEnd);acting=false;$('tfbox').hidden=true;off();stop();word('');show('trans');tfDraw();scrollTo(0,0);if(!transDone(x)&&matchMedia('(hover:hover) and (pointer:fine)').matches)$('tq').focus({preventScroll:true})}
 const tfPast=d=>moreSteps(tfGood(S.tf?.days[d]),tfGood(S.tf?.arc[d]));
 function tfOpen(kind,day){const o=tfAll(),fresh=()=>tfNew(transTarget(day,TX));let x;
@@ -29,21 +29,21 @@ function tfMap(fresh,run){const x=TF.x,C=TB.career(x.t),done=transDone(x),open=d
  M.style.height=h+'px';M.classList.toggle('wide',wide);V.setAttribute('viewBox',`0 0 ${M.clientWidth||328} ${h}`);
  let s='';for(let i=1;i<n;i++){const on=i<open||done&&i===open;s+=`<path pathLength="1" class="${on?'on':'off'}${i===fresh?' new':''}" d="${tfLine(p[i-1],p[i],cw)}"/>`}
  if(run)s+=`<path pathLength="1" class="run" d="${p.slice(1).map((q,i)=>tfLine(p[i],q,cw).replace(i?/^M[^C]*/:'','')).join('')}"/>`;V.innerHTML=s;
- R.textContent='';p.forEach(([a,b],i)=>{const last=i===n-1,on=i<open||last&&done,li=el('li',(on?'on':'off')+(last?' end':'')+(i===fresh?' new':'')+(run?' lit':'')),c=C[i];li.style.setProperty('--n',i);li.style.setProperty('--m',n);li.style.left=a+'px';li.style.top=b+'px';if(wide)li.style.setProperty('--cw',cw+'px');
-  li.append(el('i','',last?'':on?''+(i+1):'?'));const t=el('div');
+ R.textContent='';p.forEach(([a,b],i)=>{const last=i===n-1,on=i<open||last&&done,li=el('li',(on?'on':'off')+(i<x.s?' free':'')+(last?' end':'')+(i===fresh?' new':'')+(run?' lit':'')),c=C[i];li.style.setProperty('--n',i);li.style.setProperty('--m',n);li.style.left=a+'px';li.style.top=b+'px';if(wide)li.style.setProperty('--cw',cw+'px');
+  li.append(el('i','',last||i<x.s?'':on?''+(i+1-(x.s||0)):'?'));const t=el('div');
   if(last){if(done)t.append(el('b',x.w?'won':'',tfNick(x)));else t.append(el('span','sr',tr('tf.who')))}
   else if(on){t.append(el('b','',c.team),el('small','',transYears(c.y)+(c.st?', '+tr(TFST[c.st]):'')))}else t.append(el('span','sr',tr('tf.shut')));
   li.append(t);R.append(li)})}
-function tfDraw(fresh,run){const {x,kind,day}=TF,done=transDone(x),open=transOpen(x),h=transHints(x),i=SB.ix.get(x.t);
- $('tfh').textContent=tr('tf.name');$('tftry').textContent=(kind==='train'?tr('train'):tr(kind==='arc'?'day.arc':'day',{n:day}))+(done?'':'. '+tr(open<x.n?'tf.open':'tf.all',{k:open,n:x.n}));
- $('tff').hidden=$('tfrow').hidden=done;TP.list([]);if(!done){put('tfnext',open<x.n?'tf.next':h<2?'tf.hint':'tf.giveup');$('tfpts').textContent=tr('tf.worth',{n:transPoints(open,x.n)})}
+function tfDraw(fresh,run){const {x,kind,day}=TF,{k,m}=transPaid(x),done=transDone(x),open=transOpen(x),h=transHints(x),i=SB.ix.get(x.t);
+ $('tfh').textContent=tr('tf.name');$('tftry').textContent=(kind==='train'?tr('train'):tr(kind==='arc'?'day.arc':'day',{n:day}))+(done?'':'. '+tr(open<x.n?'tf.open':'tf.all',{k,n:m}));after('trans','trans',done,kind==='train');
+ $('tff').hidden=$('tfrow').hidden=done;TP.list([]);if(!done){put('tfnext',open<x.n?'tf.next':h<2?'tf.hint':'tf.giveup');$('tfpts').textContent=tr('tf.worth',{n:transPoints(k,m)})}
  const K=$('tfclue'),row=(k,v)=>{const li=el('li','',tr(k)+' ');li.append(el('b','',v));K.append(li)};K.textContent='';if(!done){if(h>0)row('tf.land',two(SB.lands[SB.facts(i).land]));if(h>1)row('tf.letter',[...nick(x.t)][0].toUpperCase());if(h>1)K.append(el('li','last',tr('tf.last')))}
  const L=$('tfused');L.textContent='';x.g.forEach((q,k)=>{if(!q||x.w&&k===x.g.length-1)return;const f=transCheck(TB,{...x,w:0,g:x.g.slice(0,k)},q)==='fits',li=el('li',f?'fits':'');li.innerHTML=sign(f?1:0);li.append(el('b','',nick(q)),el('span','',tr(f?'tf.fits':'tf.miss')));L.prepend(li)});
  tfMap(fresh,run);$('tfres').hidden=!done||acting;if(done)tfResult()}
 function tfResult(){const x=TF.x,p=DB.players[SB.ix.get(x.w?x.g[x.g.length-1]:x.t)],f=SB.facts(SB.ix.get(p.id)),C=$('tfcard');
  $('tfrt').textContent=x.w?tr('tf.win',{n:transScore(x)}):tr('tf.lose',{nick:p.n});C.textContent='';C.append(el('b','',p.n));if(x.nw)C.append(el('span','newp',tr('new')));
- C.append(el('p','',[two(SB.lands[f.land]),transResult(x).replace(/^\p{Ll}/u,c=>c.toUpperCase())].join('. ')+'.'));if(x.w&&p.id!==x.t)C.append(el('p','',tr('tf.twin')));
- put('tfshare','pic.share');$('tfshare').hidden=TF.kind==='train';$('tfmore').className='big '+(TF.kind==='train'?'go':'quiet');put('tfmore',TF.kind==='train'?'train.more':'train');if(!$('tfbox').hidden)$('tfbox').value=tfShareText();tfFacts()}
+ C.append(el('p','',[two(SB.lands[f.land]),transResult(x).replace(/^\p{Ll}/u,c=>c.toUpperCase())].join('. ')+'.'));if(x.w&&p.id!==x.t)C.append(el('p','',tr('tf.twin')));C.append(bug(tr('tf.name')+' №'+TF.day,p.n));
+ put('tfshare','pic.share');$('tfshare').hidden=TF.kind==='train';$('tfmore').hidden=TF.kind!=='train';if(!$('tfbox').hidden)$('tfbox').value=tfShareText();tfFacts()}
 function tfFacts(){if(!TF||$('trans').hidden||!transDone(TF.x))return;const now=Date.now(),l=nextDayAt(now)-now,n=TRANSMODE.stat(dayIndex(now)).streak;
  $('tffacts').textContent=TF.kind==='day'&&n?tr('sm.next',{streak:tr('streak',{n}),h:Math.floor(l/36e5),m:Math.floor(l/6e4)%60}):tr('sm.noday')}
 function tfNote(k,p,bad){const m=$('tfmsg');m.textContent=k?tr(k,p):'';m.classList.toggle('bad',!!bad)}

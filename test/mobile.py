@@ -3,6 +3,7 @@ android: клавиатура сжимает страницу; ios: страни
 Запуск: python3 test/mobile.py [папка для скриншотов] [android, ios или ios-390x410] [ru или en]"""
 import json,pathlib,sys
 from playwright.sync_api import sync_playwright as sp
+from _ui import go,train,arch
 R=pathlib.Path(__file__).resolve().parent.parent; OUT=sys.argv[1] if len(sys.argv)>1 else None
 LANG=sys.argv[3] if len(sys.argv)>3 else "ru"; MSG=json.loads((R/f"src/i18n/{LANG}.json").read_text())["e.unsure"]
 T=[p["t"][LANG] for p in json.loads((R/"data/db.json").read_text())["prompts"]]
@@ -24,7 +25,7 @@ with sp() as p:
         c=b.new_context(locale=LANG,viewport=dict(width=w,height=h if kind=="android" else 664),device_scale_factor=2,has_touch=True,is_mobile=True); g=c.new_page(); g.on("pageerror",lambda e:print("ОШИБКА",e))
         g.add_init_script(FREEZE)
         if kind=="ios": g.add_init_script(FAKE)
-        g.goto((R/"index.html").as_uri(),wait_until="domcontentloaded"); g.wait_for_timeout(500); g.click("#play"); g.evaluate("document.fonts.ready")
+        g.goto((R/"index.html").as_uri(),wait_until="domcontentloaded"); g.wait_for_timeout(500); go(g); g.evaluate("document.fonts.ready")
         if kind=="ios": g.evaluate("h=>{window.__kb=h;visualViewport.dispatchEvent(new Event('resize'))}",h)
         g.wait_for_timeout(1000)
         if OUT: g.screenshot(path=f"{OUT}/kb-{LANG}-{kind}-{w}x{h}.png",clip=dict(x=0,y=0,width=w,height=h))

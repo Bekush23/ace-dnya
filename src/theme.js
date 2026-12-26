@@ -52,7 +52,7 @@ const THEME = (() => {
     // винтовка и руки от первого лица
     rifle: '#353a3d', rifleLit: '#4a5054', rifleDark: '#1d2022', stock: '#b9925a', stockLine: '#8d6c3d', rifleTag: '#c8a24a', gloveMe: '#5b4630', gloveDark: '#3c2e20', sleeve: '#8a7f55', cuff: '#6f6643'
   };
-  const T = { result, css, scene, night, text, main, wall, edge, door, horizon, ground, marks: ['⬛', '🟦', '🟪', '🟨'] };
+  const T = { result, css, scene, night, text, main, wall, edge, door, horizon, ground, marks: ['⬛', '🟦', '🟪', '🟨'], blank: '⬜' };
   if (typeof document !== 'undefined') {
     for (const k in css) document.documentElement.style.setProperty('--' + k, css[k]);
     const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = night;

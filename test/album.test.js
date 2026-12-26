@@ -1,6 +1,6 @@
 const test=require('node:test'),A=require('node:assert/strict');
 const B=require('../src/album.js'),{upgrade}=require('../src/save.js'),DB=require('../data/db.json'),OLD=require('../data/legacy.json'),C=require('../src/core.js');
-const copy=x=>JSON.parse(JSON.stringify(x)),IN=DB.players.filter(p=>p.t),game=(d,k)=>C.dailySet(d,DB.prompts).map((id,i)=>({id,tier:(i+k)%4,p:(i+k)%4?IN[(d*20+i+k)%IN.length].id:null,dbl:i===2}));
+const copy=x=>JSON.parse(JSON.stringify(x)),IN=DB.players.filter(p=>p.t),game=(d,k)=>C.dailySet(d,DB.prompts,DB.past).map((id,i)=>({id,tier:(i+k)%4,p:(i+k)%4?IN[(d*20+i+k)%IN.length].id:null,dbl:i===2}));
 const mk=(dev,days,k)=>{const s={f:2,days:{},cur:null,col:{},duels:[game(90+k,k)],name:dev};for(const d of days){s.days[d]=game(d,k);for(const x of s.days[d])if(x.p)B.collect(s.col,dev,x.p,x.tier)}return s};
 test('альбом: у каждого есть страна или команда, всех можно назвать, 25 мейджоров по 5 чемпионов',()=>{const can=new Set(DB.prompts.flatMap(p=>p.a.map(a=>a[0])));DB.players.forEach((p,i)=>A.equal(!!p.t,can.has(i)));const g=B.album(DB,{});A.equal(g.majors.length,25);for(const m of g.majors)A.equal(m.list.length,5,m.name);
  for(const x of [...g.teams,...g.lands])A.ok(!/undefined|null|&/.test(x.name.ru??x.name));A.ok(IN.filter(p=>!p.c.length).length<=2)});

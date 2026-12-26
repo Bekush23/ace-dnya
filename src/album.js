@@ -52,4 +52,12 @@ function album(DB, col) {
     return g.filter(x => x.list.length).sort((a, b) => (a.have === a.list.length) - (b.have === b.list.length) || (a.list.length - a.have) - (b.list.length - b.have) || b.have - a.have || a.k - b.k); };
   return { teams: make(DB.teams, 't'), lands: make(DB.lands, 'c'), majors: make(DB.majors, 'W') };
 }
-if (typeof module !== 'undefined') module.exports = { collect, times, mergeCol, mergeSave, packSave, unpackSave, album };
+/* порядок показа: начатые (больше собрано - выше), полные, потом известные. Остальные пустые отдельно, они свёрнуты.
+   Команды в базе идут по известности, страны по числу игроков, мейджоры по дате */
+const FIRST = { teams: k => k < 16, lands: k => k < 10, majors: k => k >= 17 };
+function albumOrder(all, kind) {
+  const open = g => g.have && g.have < g.list.length, byKey = (a, b) => kind === 'majors' ? b.k - a.k : a.k - b.k;
+  const top = [...all.filter(open).sort((a, b) => b.have - a.have || a.list.length - b.list.length || byKey(a, b)), ...all.filter(g => g.have && !open(g)), ...all.filter(g => !g.have && FIRST[kind](g.k)).sort(byKey)];
+  return { top, empty: all.filter(g => !g.have && !FIRST[kind](g.k)).sort(byKey) };
+}
+if (typeof module !== 'undefined') module.exports = { albumOrder, collect, times, mergeCol, mergeSave, packSave, unpackSave, album };

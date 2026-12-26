@@ -1,6 +1,6 @@
 const test=require('node:test'),A=require('node:assert/strict');
 const D=require('../src/duel.js'),DB=require('../data/db.json'),C=require('../src/core.js');
-const mk=(d,ts,dbl)=>C.dailySet(d,DB.prompts).map((id,i)=>({id,tier:ts[i],dbl:i===dbl,p:DB.players[i].id})),r=mk(1,[3,2,1,0,3,1,2],4),open=h=>D.unpackDuel(h,DB.prompts);
+const mk=(d,ts,dbl)=>C.dailySet(d,DB.prompts,DB.past).map((id,i)=>({id,tier:ts[i],dbl:i===dbl,p:DB.players[i].id})),r=mk(1,[3,2,1,0,3,1,2],4),open=h=>D.unpackDuel(h,DB.prompts);
 test('ссылка собирается и разбирается без потерь',()=>{for(const [day,x,name] of[[1,r,'Саша'],[0,mk(9,[0,0,0,0,0,0,0],-1),''],[99999,mk(3,[3,3,3,3,3,3,3],0),'😀'.repeat(16)],[2,mk(2,[0,1,2,3,0,1,2],3),'Zoë-_+/ "&?#%'],[5,mk(5,[3,1,1,1,1,1,1],-1),'Ы'.repeat(16)]]){const l=D.packDuel({day,r:x,name}),v=open('#'+l);
  A.match(l,/^[\w.-]+$/);A.equal(v.day,day);A.equal(v.name,name);A.equal(v.gone,false);A.deepEqual(v.ids,x.map(y=>y.id));A.deepEqual(v.r,x.map(({id,tier,dbl})=>({id,tier,dbl})));A.equal(v.score,x.reduce((a,y)=>a+C.score(y.tier,y.dbl),0))}});
 test('в ссылке нет ни ников, ни номеров игроков',()=>{const l=D.packDuel({day:1,r,name:'Саша'}),z=D.packDuel({day:1,r:r.map(({id,tier,dbl})=>({id,tier,dbl})),name:'Саша'});A.equal(l,z)});

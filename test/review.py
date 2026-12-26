@@ -2,6 +2,7 @@
 Запуск: python3 test/review.py [папка для скриншотов]"""
 import json,pathlib,re,sys
 from playwright.sync_api import sync_playwright as sp
+from _ui import go,train,arch
 R=pathlib.Path(__file__).resolve().parent.parent; OUT=sys.argv[1] if len(sys.argv)>1 else None; U=(R/"index.html").as_uri()
 DB=json.loads((R/"data/db.json").read_text()); N=lambda i:DB["players"][i]["n"]; W=["Мимо","Попадание","Хедшот","Эйс"]; fails=[]
 def ok(v,name):
@@ -15,7 +16,7 @@ def leaks(g,base,prs,mine):
 def shot(g,n,**k): OUT and g.screenshot(path=f"{OUT}/rv-{n}.png",**k)
 def party(b,kind,passes):
     c=b.new_context(locale="ru-RU",viewport=dict(width=390,height=760),has_touch=True,is_mobile=True,device_scale_factor=2); g=c.new_page(); g.on("pageerror",lambda e:fails.append(str(e)))
-    g.goto(U); g.wait_for_timeout(700); base=g.evaluate(TEXT); g.click("#play" if kind=="day" else "#train"); mine=set(); rounds=[]; bad=set(); used=set()
+    g.goto(U); g.wait_for_timeout(700); base=g.evaluate(TEXT); (go if kind=="day" else train)(g); mine=set(); rounds=[]; bad=set(); used=set()
     for n in range(7):
         g.wait_for_selector("#game:not([hidden])",timeout=9000); t=g.inner_text("#task"); p=next(x for x in DB["prompts"] if x["t"]["ru"]==t); bad|=set(leaks(g,base,[p],mine))
         if n in passes: g.click("#pass"); i=None; k=0
@@ -54,7 +55,7 @@ def check(g,rounds,kind):
 with sp() as p:
     b=p.chromium.launch(channel="chrome",args=["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist"])
     g,rounds=party(b,"day",(2,5)); g.click("#copy"); t=g.input_value("#copybox"); print(t); ok(not re.search(r"[A-Za-z]",t) and not any(N(i) in t for _,i,_ in rounds if i is not None),"в тексте для друзей ников нет")
-    g.reload(); g.wait_for_timeout(500); g.click("#play"); check(g,rounds,"возврат к результату")
+    g.reload(); g.wait_for_timeout(500); go(g); check(g,rounds,"возврат к результату")
     party(b,"train",())
     print("ошибки:",fails); sys.stdout.flush(); __import__('os')._exit(bool(fails))  # b.close() иногда зависает
 print("ошибки:",fails); sys.exit(bool(fails))

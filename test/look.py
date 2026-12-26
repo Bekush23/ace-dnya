@@ -3,6 +3,7 @@
 import io,json,pathlib,sys
 from PIL import Image,ImageChops
 from playwright.sync_api import sync_playwright as sp
+from _ui import go,train,arch
 R=pathlib.Path(__file__).resolve().parent.parent; OUT=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else "/tmp"); W=int(sys.argv[2]) if len(sys.argv)>2 else 390; bad=0
 D=json.loads((R/"data/db.json").read_text())
 def say(ok,t):
@@ -18,7 +19,7 @@ with sp() as p:
     c=b.new_context(locale="ru-RU",viewport=dict(width=W,height=780 if m else 800),device_scale_factor=2 if m else 1,is_mobile=m,has_touch=m); g=c.new_page(); err=[]; g.on("pageerror",lambda e:err.append(str(e))); worst=[]; g.goto((R/"index.html").as_uri()); g.wait_for_timeout(900)
     def shot(n): g.screenshot(path=OUT/f"lk-{W}-{n}.png")
     def con(n): r=g.evaluate(CON); worst.append(r[0][0]); say(r[0][0]>=4.5,f"{n}: проверено надписей {len(r)}, самый низкий контраст {r[0][0]} ({r[0][1]})")
-    shot("start"); con("старт"); g.click("#play"); used=[]
+    shot("start"); con("старт"); go(g); used=[]
     # заметность: кадр с бойцом и без него, секунда после начала
     seen=[]
     for look in range(5):

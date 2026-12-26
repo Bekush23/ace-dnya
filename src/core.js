@@ -55,6 +55,9 @@ function nearest(k, main, alt) {
   return [...new Set(near.flat())];
 }
 
+/* тёзки: первым самый известный */
+const fameOf = (players, i) => players[i].f ?? 0;
+const byFame = (players, list) => [...new Set(list)].sort((a, b) => fameOf(players, b) - fameOf(players, a) || a - b);
 /* answers: [[индекс игрока, редкость 1..3], ...]; used: индексы, уже названные сегодня.
    unsure: опечатка одинаково похожа на разные ники, list - на кого именно */
 function match(input, players, answers, used = []) {
@@ -62,8 +65,8 @@ function match(input, players, answers, used = []) {
   if (!s) return { status: 'empty' };
   if (ALIAS[s]) s = strip(ALIAS[s]);
   const tier = new Map(answers), key = /[а-яё]/.test(s) ? phon : norm, k = key(s), { main, alt } = index(players, key);
-  const pick = (list, fuzzy) => {
-    const free = list.find(i => tier.has(i) && !used.includes(i));
+  const pick = (all, fuzzy) => {
+    const list = byFame(players, all), free = list.find(i => tier.has(i) && !used.includes(i));
     if (free !== undefined) return { status: 'ok', i: free, tier: tier.get(free), fuzzy };
     const was = list.find(i => tier.has(i));
     if (was !== undefined) return { status: 'used', i: was };
@@ -89,11 +92,13 @@ function shuffle(a, seed) {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
-function dailySet(day, prompts) {
-  const got = {};
+/* past: задания первых дней, сыгранных со старой базой, они не меняются. Снятые задания (z) остаются только ради них и старых партий */
+function dailySet(day, prompts, past = []) {
+  if (day >= 1 && day <= past.length) return past[day - 1];
+  const got = {}, was = new Set(past.flat()), n = day - 1 - past.length;
   for (const c in PER) {
-    const pool = shuffle(prompts.filter(p => p.c === c).map(p => p.id), 7919 + c.charCodeAt(0));
-    got[c] = Array.from({ length: PER[c] }, (_, k) => pool[(((day - 1) * PER[c] + k) % pool.length + pool.length) % pool.length]);
+    const all = shuffle(prompts.filter(p => p.c === c && !p.z).map(p => p.id), 7919 + c.charCodeAt(0)), pool = [...all.filter(i => !was.has(i)), ...all.filter(i => was.has(i))];
+    got[c] = Array.from({ length: PER[c] }, (_, k) => pool[((n * PER[c] + k) % pool.length + pool.length) % pool.length]);
   }
   return ORDER.map(c => got[c].shift());
 }
@@ -109,6 +114,8 @@ function shareText(day, rounds, url) {
   const sum = rounds.reduce((a, r) => a + score(r.tier, r.dbl), 0);
   return `${Lang.t('share.text', { day, n: sum })}\n${rounds.map(r => MARK[r.tier]).join('')}` + (url ? `\n${url}` : '');
 }
-/* ответы заданий в собранной странице: по три знака base36 на ответ (место игрока * 4 + редкость), упаковывает build.py */
-const unpackAnswers = s => typeof s === 'string' ? (s.match(/.{3}/g) || []).map(x => { const n = parseInt(x, 36); return [n >> 2, n & 3]; }) : s;
-if (typeof module !== 'undefined') module.exports = { unpackAnswers, strip, dist, index, nearest, ALIAS, EPOCH, DAY, norm, phon, match, dayIndex, nextDayAt, dailySet, score, streak, shareText, shuffle };
+/* ответы заданий в собранной странице: три группы по редкости через пробел, по два знака на место игрока; упаковывает build.py */
+const PACK = Array.from({ length: 87 }, (_, i) => String.fromCharCode(40 + i)).filter(c => c !== '<' && c !== '\\').join('');
+const unpackAnswers = s => typeof s === 'string' ? s.split(' ').flatMap((g, t) => (g.match(/../g) || []).map(x => [PACK.indexOf(x[0]) * 85 + PACK.indexOf(x[1]), t + 1])) : s;
+const unpackPlayer = p => Array.isArray(p) ? { id: p[0], n: p[1], ...p[2] } : p;
+if (typeof module !== 'undefined') module.exports = { unpackPlayer, unpackAnswers, PACK, byFame, fameOf, strip, dist, index, nearest, ALIAS, EPOCH, DAY, norm, phon, match, dayIndex, nextDayAt, dailySet, score, streak, shareText, shuffle };

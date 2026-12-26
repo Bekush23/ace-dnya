@@ -26,13 +26,13 @@ function smCard(p,n,fresh){const li=el('li','try'+(fresh?' fresh':'')),h=el('h3'
 function smDraw(fresh){const {x,kind,day}=SM,done=smokeDone(x),n=x.g.length;
  $('smh').textContent=tr('sm.name');$('smtry').textContent=(kind==='train'?tr('train'):tr(kind==='arc'?'day.arc':'day',{n:day}))+(done?'':'. '+tr('sm.try',{n:n+1,of:TRIES}));
  $('sf').hidden=done;if(done)smNote('');else if(!fresh)smNote(n?'':'sm.first');SP.list([]);
- const L=$('smlist');L.textContent='';x.g.forEach((p,i)=>L.prepend(smCard(p,i+1,fresh&&i===n-1)));
+ after('smoke','smoke',done,kind==='train');const L=$('smlist');L.textContent='';x.g.forEach((p,i)=>L.prepend(smCard(p,i+1,fresh&&i===n-1)));
  const K=$('smkey');K.textContent='';[2,1,0].forEach(s=>{const li=el('li','key s'+s),i=el('i');i.innerHTML=sign(s);li.append(i,tr(SMS[s]));K.append(li)});for(const t of tr('sm.h'))K.append(el('li','',t));
  $('smres').hidden=!done||acting;if(done)smResult()}
 function smResult(){const x=SM.x,i=SB.ix.get(x.t),p=DB.players[i],won=smokeWon(x),f=SB.facts(i),C=$('smcard'),dl=el('dl'),row=(k,v)=>dl.append(el('dt','',tr(k)),el('dd','',v)),as=(k,v)=>smSay({k,v});
  $('smrt').textContent=won?tr('sm.win',{n:x.g.length}):tr('sm.lose',{nick:p.n});C.textContent='';const b=el('b','',p.n);C.append(b);if(x.nw){const w=el('span','newp',tr('new'));C.append(w)}C.append(dl);
  row('sm.land',as('land',f.land));row('sm.team',as('team',f.team));row('sm.teams',[...new Set((p.t||[]).map(t=>DB.teams[t]))].join(', ')||p.i);row('sm.year',as('year',f.year));row('sm.majors',as('majors',f.majors));row('sm.wins',as('wins',f.wins));row('sm.best',as('best',f.best));row('sm.age',as('age',ageOn(f.born,SM.day)));
- put('smshare','pic.share');$('smshare').hidden=SM.kind==='train';$('smmore').className='big '+(SM.kind==='train'?'go':'quiet');put('smmore',SM.kind==='train'?'train.more':'train');if(!$('smbox').hidden)$('smbox').value=smShareText();smFacts()}
+ put('smshare','pic.share');C.append(bug(tr('sm.name')+' №'+SM.day,p.n));$('smshare').hidden=SM.kind==='train';$('smmore').hidden=SM.kind!=='train';if(!$('smbox').hidden)$('smbox').value=smShareText();smFacts()}
 function smFacts(){if(!SM||$('smoke').hidden||!smokeDone(SM.x))return;const now=Date.now(),l=nextDayAt(now)-now,d=dayIndex(now),n=SMOKEMODE.stat(d).streak;
  $('smfacts').textContent=SM.kind==='day'&&n?tr('sm.next',{streak:tr('streak',{n}),h:Math.floor(l/36e5),m:Math.floor(l/6e4)%60}):tr('sm.noday')}
 function smNote(k,p,bad){const m=$('smsg');m.textContent=k?tr(k,p):'';m.classList.toggle('bad',!!bad)}

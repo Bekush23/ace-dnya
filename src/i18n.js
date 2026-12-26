@@ -29,7 +29,7 @@ const Lang = (() => {
   /* на опубликованном сайте адрес меняется вместе с языком, страница при этом не перезагружается */
   function address() {
     const at = l => document.querySelector(`link[rel=alternate][hreflang=${l}]`)?.href, home = at('ru'), here = location.href.split(/[?#]/)[0].replace(/index\.html$/, '');
-    if (home && (here === home || here === at('en')) && here !== at(cur)) try { history.replaceState(null, '', at(cur) + location.search + location.hash); } catch {}
+    if (home && (here === home || here === at('en')) && here !== at(cur)) try { history.replaceState(history.state, '', at(cur) + location.search + location.hash); } catch {}
   }
   function set(l, keep) { if (!ALL[l]) return; cur = l; if (!web) return; if (keep) try { localStorage.setItem(KEY, l); } catch {} apply(); address(); }
   if (web) {

@@ -1,10 +1,8 @@
 """Данные режима «Кто в дыму?» -> smoke.json. Вызывается в конце build_db.py: там уже посчитаны игроки P.
 Даты рождения: birth.json {номер игрока: дата}, взяты с тех же страниц Liquipedia (python3 smoke.py birth, сеть не нужна).
-Порядок загадывания: smoke_order.json. Строки не переставлять и не удалять, новых игроков дописывать в конец."""
+Порядок загадывания: smoke_order.json, составляет schedule.py. Руками не переставлять и не удалять, новых игроков дописывать в конец."""
 import collections,json,os,re,sys
 HERE=os.path.dirname(os.path.abspath(__file__)); J=lambda n:os.path.join(HERE,n)
-SKIP={"zonic"}                                            # известен как тренер, по игровым данным не угадать
-COUNT=180                                                 # сколько игроков загадываем
 SG="PGL/2026/Singapore"; SG58={"spirit","vitality","ninjas in pyjamas","fut"}  # PGL/2026/Singapore/Playoffs: проиграли в четвертьфиналах
 STAND=re.compile(r"stand|trial|backup|^sub",re.I)
 b36=lambda n,w:(lambda s:s.rjust(w,"0"))("".join(reversed([("0123456789abcdefghijklmnopqrstuvwxyz"[n//36**k%36]) for k in range(w)])))
@@ -41,10 +39,7 @@ def build(P,canon,name,mates,lands,EN,LANDS):
         C.append(L.index(c[0]) if c else None)
     first=[min((int(e["d"][:4]) for e in p["ev"]),default=0) for p in P]
     full=[i for i,p in enumerate(P) if p["ev"] and key[i] and C[i] is not None and p["full"]["id"] in B]
-    ids={p["full"]["id"]:i for i,p in enumerate(P)}; F=J("smoke_order.json"); order=json.load(open(F)) if os.path.exists(F) else []
-    if not order:
-        import random
-        order=[P[i]["full"]["id"] for i in sorted((i for i in full if P[i]["nick"] not in SKIP),key=lambda i:(-P[i]["f"],P[i]["nick"]))[:COUNT]]; random.Random(2026).shuffle(order); json.dump(order,open(F,"w"))
+    ids={p["full"]["id"]:i for i,p in enumerate(P)}; F=J("smoke_order.json"); order=json.load(open(F))
     who=[ids[x] for x in order]; assert len(set(order))==len(order) and not set(who)-set(full),[P[i]["nick"] for i in set(who)-set(full)]
     n=sum(1 for p in P if p["ev"]); assert all(p["ev"] for p in P[:n])
     D=dict(lands=[dict(ru=c,en=EN[c]) for c in L[len(LANDS):]],   # продолжение списка стран из db.json

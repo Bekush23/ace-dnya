@@ -2,6 +2,7 @@
 Запуск: python3 test/card.py [папка]"""
 import json,pathlib,re,sys
 from playwright.sync_api import sync_playwright as sp
+from _ui import go,train,arch
 R=pathlib.Path(__file__).resolve().parent.parent; OUT=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else "/tmp"); fails=0
 DB=json.loads((R/"data/db.json").read_text())
 SPY="window.__t=[];const F=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...a){__t.push(t);return F.call(this,t,...a)}"
@@ -10,7 +11,7 @@ with sp() as p:
     b=p.chromium.launch(channel="chrome",args=["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist"])
     for name,w,nogl in(("phone",390,0),("desktop",1280,0),("flat",390,1)):
         c=b.new_context(locale="ru-RU",viewport=dict(width=w,height=780),device_scale_factor=2,accept_downloads=True); g=c.new_page(); web=[]; err=[]; g.on("request",lambda q:q.url.startswith("http") and web.append(q.url)); g.on("pageerror",lambda e:err.append(str(e))); g.add_init_script(SPY); nogl and g.add_init_script(NOGL)
-        g.goto((R/"index.html").as_uri()); g.wait_for_timeout(600); g.click("#play"); mine=[]
+        g.goto((R/"index.html").as_uri()); g.wait_for_timeout(600); go(g); mine=[]
         for n,k in enumerate((3,2,1,0,3,1,2)):
             g.wait_for_selector("#game:not([hidden])"); t=g.inner_text("#task"); q=next(x for x in DB["prompts"] if x["t"]["ru"]==t)
             if n==4: g.click("#dbl")

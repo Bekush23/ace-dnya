@@ -75,25 +75,13 @@ def years(x): return ", ".join(str(a) if a==b else f"{a}-{b or '…'}" for a,b i
 WORD={"main":"","loan":"аренда","sub":"замена","try":"проба","bench":"запас"}
 def line(x): return f"{x['t']} {years(x)}"+(f" ({WORD[x['st']]})" if WORD[x["st"]] else "")+(f" [запас с {x['bench']}]" if x["bench"] else "")
 def full(): return {p["id"]:p for p in json.load(open(J("players_full.json")))["players"]}
-COUNT=180                                                                 # сколько игроков загадываем
-GAP=10                                                                    # не ближе стольких дней к тому же игроку в «Кто в дыму?»
-def arrange(ids,smoke):
-    """порядок по дням: случайный, но ни один игрок не попадает рядом со своим днём в «Кто в дыму?»"""
-    import random
-    n=len(ids); at={x:k for k,x in enumerate(smoke)}; R=random.Random(2027); o=list(ids); R.shuffle(o)
-    near=lambda k,x:x in at and len(smoke)==n and min((k-at[x])%n,(at[x]-k)%n)<GAP
-    while True:
-        bad=[k for k in range(n) if near(k,o[k])]
-        if not bad: return o
-        k,j=bad[0],R.randrange(n)
-        if not near(k,o[j]) and not near(j,o[k]): o[k],o[j]=o[j],o[k]
+# известные команды. Всё, что до первой из них, в игре открыто сразу и бесплатно
+FAMOUS=set("""NAVI|G2|Ninjas in Pyjamas|fnatic|Team Liquid|FaZe|Virtus.pro (или Outsiders)|Cloud9|Astralis|Vitality|FURIA|Team Spirit|MOUZ (или mousesports)|Complexity|HellRaisers|Heroic|MIBR|BIG|Team EnVyUs|Gambit|ENCE|Renegades|paiN|TYLOO|The MongolZ|Dignitas|North|GamerLegion|SK Gaming|Luminosity|OpTic|Evil Geniuses|VeryGames|LDLC|Aurora|Eternal Fire|forZe|OG|GODSENT|AVANGAR|iBUYPOWER|NRG|Immortals|TSM|3DMAX|FlipSid3|Imperial|Team Falcons|PARIVISION|BetBoom|100 Thieves|Titan""".split("|"))
+STEPS=2                                                                   # столько последних команд всегда закрыты для бесплатного показа, даже если известная только одна (ZywOo)
 def build(P,canon,name):
-    """-> transfers.json. order: номера загаданных; c: карьеры («команда,статус,годы;…», годы «15-18+20-»); fit: [игрок, сколько первых карточек у него такие же]"""
+    """-> transfers.json. order: номера загаданных; c: карьеры («команда,статус,годы;…», годы «15-18+20-»); free: сколько первых команд открыто бесплатно; fit: [игрок, сколько первых карточек у него такие же]"""
     ids={p["full"]["id"]:i for i,p in enumerate(P)}; F=full(); R={i:career(F[i]) for i in ids}
-    F_=J("transfers_order.json"); order=json.load(open(F_)) if os.path.exists(F_) else []; ok=lambda i:not R[i][1] and 3<=len(R[i][0])<=10
-    if not order:
-        top=sorted((i for i in ids if ok(i) and P[ids[i]].get("inq")),key=lambda i:(-P[ids[i]]["f"],P[ids[i]]["nick"]))[:COUNT]
-        order=arrange(top,json.load(open(J("smoke_order.json")))); json.dump(order,open(F_,"w"))
+    F_=J("transfers_order.json"); order=json.load(open(F_)); ok=lambda i:not R[i][1] and 3<=len(R[i][0])<=10
     assert len(set(order))==len(order) and all(ok(i) for i in order),[P[ids[i]]["nick"] for i in order if not ok(i)]
     T=[]; at={}
     def tm(x):
@@ -112,5 +100,7 @@ def build(P,canon,name):
             while k<min(len(key[i]),len(key[j])) and key[i][k]==key[j][k]: k+=1
             f+=[ids[j],k if k<len(key[i]) or len(key[j])==k else k-1]          # полная длина только у полностью одинаковой карьеры
         fit.append(f)
-    D=dict(teams=T,order=order,c=[";".join(f"{tm(x)},{RANK.index(x['st'])},{ys(x)}" for x in R[i][0]) for i in order],fit=fit)
+    def lead(i):
+        k=next((k for k,x in enumerate(R[i][0]) if canon(x['t']) in FAMOUS),99); return min(k,len(R[i][0])-STEPS)
+    D=dict(teams=T,order=order,c=[";".join(f"{tm(x)},{RANK.index(x['st'])},{ys(x)}" for x in R[i][0]) for i in order],fit=fit,free=[lead(i) for i in order])
     json.dump(D,open(J("transfers.json"),"w"),ensure_ascii=False,separators=(",",":")); return D,R

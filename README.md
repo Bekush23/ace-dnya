@@ -29,13 +29,18 @@
 | «Кто в дыму?»: правила и экран | `src/smoke.js`, `src/smoke-ui.js` |
 | «Трансферы»: правила и экран | `src/transfers.js`, `src/transfers-ui.js` |
 | Поле ника с подсказками для обоих | `src/picker.js` |
+| Итог дня, статистика: счёт и экран | `src/stats.js`, `src/stats-ui.js` |
+| Кого и в какой день загадывают | `data/schedule.py` |
+| Что уже было загадано | `data/past.json`, пишет `tools/freeze.py` |
 | Карьеры с датами | `data/careers.py`, названия команд: `data/load_teams.py` |
 | Карточки режимов в меню | `src/modes.json` и `MODES` в `src/index.src.html` |
 | 3D-сцена и звук | `src/scene3d.js`, `src/sound.js` |
 
-База заданий пересобирается так: `cd data && python3 build_db.py`, потом `python3 build.py`. Первый запуск скачает страницы со статистикой мейджоров через API Liquipedia. Файл `data/prompt_ids.json` не удалять: по нему открываются старые сохранения и вызовы. В `data/smoke_order.json` и `data/transfers_order.json` порядок загаданных игроков: новых дописывать только в конец.
+База заданий пересобирается так: `cd data && python3 build_db.py`, потом `python3 build.py`. Первый запуск скачает страницы со статистикой мейджоров через API Liquipedia. Файл `data/prompt_ids.json` не удалять: по нему открываются старые сохранения и вызовы. Задания с пометкой `z` в базе больше не выпадают, они нужны старым партиям и вызовам.
 
-Картинки для ссылок (`python3 tools/og.py`) и браузерные проверки в `test/*.py` требуют Playwright и Chrome.
+Перед правкой базы запусти `python3 tools/freeze.py`: он запомнит прошедшие дни и сегодняшний, и они не изменятся. Порядок загаданных игроков лежит в `data/smoke_order.json` и `data/transfers_order.json`. Составить его заново, не трогая замороженные дни: `python3 build_db.py --replan`. Если между заморозкой и публикацией наступил новый день, повтори оба шага.
+
+Картинки для ссылок (`python3 tools/og.py`) и браузерные проверки в `test/*.py` требуют Playwright и Chrome. Все режимы подряд, меню и кнопку «Назад» проверяет `test/nav.py`.
 
 ## Как опубликовать обновление
 

@@ -2,6 +2,7 @@
 Запуск: python3 test/lang.py [папка] [address|switch|duel|width|game]"""
 import json,pathlib,re,sys
 from playwright.sync_api import sync_playwright as sp
+from _ui import go,train,arch
 R=pathlib.Path(__file__).resolve().parent.parent; OUT=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else "/tmp"); ONLY=sys.argv[2] if len(sys.argv)>2 else ""; bad=0
 D=json.loads((R/"data/db.json").read_text()); BY={t:q for q in D["prompts"] for t in q["t"].values()}; PG={"":(R/"index.html").read_text(),"en/":(R/"en/index.html").read_text()}
 SITE=re.search(r'hreflang="ru" href="([^"]+)"',PG[""])[1]
@@ -28,7 +29,7 @@ with sp() as p:
     nicks={i:x["n"] for i,x in enumerate(D["players"])}
     def play(g,ks,l,each=None,typed=None):
         used=[]; tasks=[]
-        if g.is_visible("#play"): g.click("#play")
+        if g.is_visible("#play"): go(g)
         for n,k in enumerate(ks):
             g.wait_for_selector("#game:not([hidden])",timeout=9000); t=g.inner_text("#task"); q=BY[t]; tasks.append(q["id"]); assert t==q["t"][l],t
             each and each(n,"round")
@@ -53,7 +54,7 @@ with sp() as p:
         g.locator("#list .line").nth(1).click(); g.click("#copy"); g.click("[data-lang=ru]"); say(g.locator("#list .line").nth(1).get_attribute("aria-expanded")=="true" and "Эйс дня №" in g.input_value("#copybox"),"раскрытый раунд остаётся раскрытым, текст в поле переведён"); g.click("[data-lang=en]")
         g.click("#pic"); g.wait_for_selector("#card:not([hidden])"); a=g.get_attribute("#cimg","src"); g.click("[data-lang=ru]"); g.wait_for_function("a=>document.getElementById('cimg').src!==a",arg=a); say(True,"картинка перерисована на новом языке")
         # раунд идёт, поверх открылся вызов: переключение не трогает таймер
-        g.click("#vs"); g.fill("#nmi","Саша"); g.keyboard.press("Enter"); g.wait_for_timeout(200); link=g.evaluate("clip.at(-1)").split("\n")[-1]; c2=ctx("ru-RU"); g=page(c2); g.click("#train"); g.wait_for_timeout(1200); t0=g.evaluate("JSON.parse(localStorage['ace-day-v1']).cur.t0"); g.evaluate("h=>location.hash=h",link.split("#")[1]); g.wait_for_selector("#inv:not([hidden])"); s=raw(g); g.click("[data-lang=en]"); g.wait_for_timeout(700)
+        g.click("#vs"); g.fill("#nmi","Саша"); g.keyboard.press("Enter"); g.wait_for_timeout(200); link=g.evaluate("clip.at(-1)").split("\n")[-1]; c2=ctx("ru-RU"); g=page(c2); train(g); g.wait_for_timeout(1200); t0=g.evaluate("JSON.parse(localStorage['ace-day-v1']).cur.t0"); g.evaluate("h=>location.hash=h",link.split("#")[1]); g.wait_for_selector("#inv:not([hidden])"); s=raw(g); g.click("[data-lang=en]"); g.wait_for_timeout(700)
         say(raw(g)==s and "scored" in g.inner_text("#iname"),"вызов поверх партии: "+g.inner_text("#iname")); g.click("#later"); g.wait_for_timeout(200); left=int(g.inner_text("#sec")); true=g.evaluate("t=>Math.ceil((t+25e3-Date.now())/1e3)",t0); say(abs(left-true)<=1 and g.inner_text("#task") in {q["t"]["en"] for q in D["prompts"]},f"партия идёт дальше на английском, на таймере {left}, должно быть {true}"); c.close(); c2.close()
     if ONLY in "duel":
         a=ctx("ru-RU"); g=page(a); ids=play(g,[3,2,1,0,3,1,2],"ru"); g.click("#vs"); g.fill("#nmi","Саша"); g.keyboard.press("Enter"); g.wait_for_timeout(200); t=g.evaluate("clip.at(-1)"); print("   ",t.replace("\n"," / "))
@@ -65,7 +66,7 @@ with sp() as p:
         g.click("#alb2"); code=g.input_value("#mvout"); n=ctx("en-US"); m=page(n); m.click("#alb"); m.click("#move summary"); m.fill("#mvin",code); m.click("#mvadd"); say(m.inner_text("#mvmsg")=="Added: 6 players, 1 day.","код с русской версии: "+m.inner_text("#mvmsg")); say(m.evaluate("JSON.stringify(Object.keys(JSON.parse(localStorage['ace-day-v1']).col).sort())")==g.evaluate("JSON.stringify(Object.keys(JSON.parse(localStorage['ace-day-v1']).col).sort())"),"коллекция та же")
         m.click("[data-k=lands]"); m.locator("#groups .g").first.click(); say(m.evaluate(CYR)==[],"коллекция на английском: "+m.locator("#groups .g b").first.inner_text())
         # ник кириллицей
-        m.click("#back"); m.click("#train"); m.wait_for_timeout(200); q=BY[m.inner_text("#task")]; say(True,"задание: "+q["t"]["en"]); A={"симпл":"s1mple","зайву":"ZywOo","нико":"NiKo","девайс":"device","каррыган":"karrigan","каррриган":"karrigan","донк":"donk","монеси":"m0NESY","фаллен":"FalleN","паша":"pashaBiceps","снакс":"Snax","джейм":"Jame","рейн":"rain","твистз":"Twistzz","шокс":"shox","флаша":"flusha","эйпекс":"apEX","форест":"f0rest"}
+        m.click("#menu"); train(m); m.wait_for_timeout(200); q=BY[m.inner_text("#task")]; say(True,"задание: "+q["t"]["en"]); A={"симпл":"s1mple","зайву":"ZywOo","нико":"NiKo","девайс":"device","каррыган":"karrigan","каррриган":"karrigan","донк":"donk","монеси":"m0NESY","фаллен":"FalleN","паша":"pashaBiceps","снакс":"Snax","джейм":"Jame","рейн":"rain","твистз":"Twistzz","шокс":"shox","флаша":"flusha","эйпекс":"apEX","форест":"f0rest"}
         hit=next(((k,v) for k,v in A.items() if any(nicks[i]==v for i,_ in q["a"])),None)
         if hit: m.fill("#ans",hit[0]); m.keyboard.press("Enter"); m.wait_for_selector("#rev:not([hidden])",timeout=9000); say(m.inner_text("#rt")==hit[1],f"в английской версии {hit[0]} -> {m.inner_text('#rt')}")
         else: print("    (на это задание нет ника из списка, проверено в i18n.test.js)")
@@ -82,9 +83,9 @@ with sp() as p:
             play(g,[3,2,1,0,3,2,1],l,each); chk("итог"); [x.click() for x in g.locator("#list button.quiet:visible").all()]; chk("все ответы"); g.click("#copy"); chk("копия"); g.click("#pic"); g.wait_for_selector("#card:not([hidden])"); chk("картинка"); g.click("#vs"); chk("имя"); g.fill("#nmi","Ы"*16); g.keyboard.press("Enter"); g.wait_for_timeout(200); chk("вызов отправлен"); link=g.evaluate("clip.at(-1)").split("\n")[-1]
             g.click("#alb2"); chk("коллекция"); [ (g.click(f"[data-k={k}]"),chk(k)) for k in("lands","majors")]; g.click("#move summary"); chk("перенос"); g.reload(); g.wait_for_timeout(300); chk("старт после партии")
             c2=ctx(loc,360,740); g=page(c2,link); chk("приглашение"); g.click("#later"); g=page(c2,SITE+"#v1.bad"); chk("битая ссылка")
-            g.evaluate("localStorage['ace-day-v1']=JSON.stringify({...JSON.parse(localStorage['ace-day-v1']),days:Object.fromEntries(Array.from({length:120},(_,i)=>[i+1,Array(7).fill({tier:1,dbl:false,old:true})]))})"); g=page(c2,day=120); chk("серия 120"); print("   ",g.inner_text("#play")); g.click("#train"); play(g,[0]*7,l); chk("сравнение"); say(res==[],f"{l}, ширина 360, всё помещается {res[:6]}"); c.close(); c2.close()
+            g.evaluate("localStorage['ace-day-v1']=JSON.stringify({...JSON.parse(localStorage['ace-day-v1']),days:Object.fromEntries(Array.from({length:120},(_,i)=>[i+1,Array(7).fill({tier:1,dbl:false,old:true})]))})"); g=page(c2,day=120); chk("серия 120"); print("   ",g.inner_text("#play")); train(g); play(g,[0]*7,l); chk("сравнение"); say(res==[],f"{l}, ширина 360, всё помещается {res[:6]}"); c.close(); c2.close()
     if ONLY in "game":
-        c=ctx("en-US"); g=page(c,gl=True); shot=lambda n:g.screenshot(path=OUT/f"en-{n}.png"); cy=[]; shot("start"); cy+=g.evaluate(CYR); feed=[]
+        c=ctx("en-US"); g=page(c,gl=True,day=3); shot=lambda n:g.screenshot(path=OUT/f"en-{n}.png"); cy=[]; shot("start"); cy+=g.evaluate(CYR); feed=[]
         def each(n,w):
             cy.extend(g.evaluate(CYR))
             if n==0 and w=="round": g.wait_for_timeout(700); shot("round")

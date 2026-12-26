@@ -25,6 +25,8 @@ TPL = {
  "major_eras":     ("g", "Назови игрока, который играл на мейджоре и в 2015 году или раньше, и в 2021 году или позже", "Name a player who played at a Major by 2015 and at another in 2021 or later"),
  "major_year":     ("g", "Назови игрока, который играл на мейджоре в {year} году", "Name a player who played at a Major in {year}"),
  "major_debut":    ("g", "Назови игрока, который впервые сыграл на мейджоре в {year} году", "Name a player who made their Major debut in {year}"),
+ "major_once":     ("g", "Назови игрока, который сыграл только на одном мейджоре", "Name a player who has played at exactly one Major"),
+ "s_land":         ("c", "Назови {who}, который играл на S-tier турнире", "Name {a_adj} player who competed at an S-tier event"),
  "major_event":    ("g", "Назови игрока, который играл на {event}", "Name a player who played at {event}"),
  "major_ua_notnavi":("g","Назови украинца, который играл на мейджоре не за NAVI", "Name a Ukrainian player who attended a Major with a team other than NAVI"),
  "major_dk_notast":("g", "Назови датчанина, который играл на мейджоре, но никогда за Astralis", "Name a Danish player who attended a Major, but never with Astralis"),

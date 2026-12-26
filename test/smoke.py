@@ -2,6 +2,7 @@
 Запуск: python3 test/smoke.py [папка] [win|lose|menu] [ширина] [ru|en]"""
 import json,pathlib,sys
 from playwright.sync_api import sync_playwright as sp
+from _ui import go,train,arch
 DAY0=int((__import__("time").time()+108e2-__import__("calendar").timegm((2026,12,25,0,0,0)))//86400)   # сколько дней прошло с первого: тесты играют в «день 1»
 R=pathlib.Path(__file__).resolve().parent.parent; OUT=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else "/tmp"); ONLY=sys.argv[2] if len(sys.argv)>2 else ""; WD=int(sys.argv[3]) if len(sys.argv)>3 else 0; LG=sys.argv[4] if len(sys.argv)>4 else "ru"
 D=json.loads((R/"data/db.json").read_text()); X=json.loads((R/"data/smoke.json").read_text()); N={p["id"]:p["n"] for p in D["players"]}; T=json.loads((R/f"src/i18n/{LG}.json").read_text()); bad=0
@@ -33,7 +34,7 @@ with sp() as p:
             if n==0:
                 say(tried(g)==1 and N[i] in g.inner_text("#smlist"),"после попытки сохранено, карточка есть")
                 g.fill("#sq",N[i]); g.keyboard.press("Enter"); a=g.inner_text("#smsg"); g.fill("#sq","qwertyzzz"); g.keyboard.press("Enter"); u=g.inner_text("#smsg"); say(tried(g)==1 and a==T["sm.used"].replace("{nick}",N[i]) and u==T["sm.unknown"],f"повтор и мусор попытку не тратят: {a} | {u}"); shot(g,"bad")
-                g.fill("#sq","rain"); g.wait_for_timeout(100); say(len({x for x in g.locator("#sl li").all_inner_texts() if x.split()[0]=="rain"})==2,f"тёзки: {[x.replace(chr(10),' ') for x in g.locator('#sl li').all_inner_texts()[:2]]}"); shot(g,"list"); g.keyboard.press("Enter"); g.wait_for_timeout(100); say(tried(g)==1 and g.inner_text("#smsg")==T["sm.many"],"тёзки: ввод просит выбрать"); g.fill("#sq","")
+                g.fill("#sq","rain"); g.wait_for_timeout(100); say(len({x for x in g.locator("#sl li").all_inner_texts() if x.split()[0]=="rain"})==2,f"тёзки: {[x.replace(chr(10),' ') for x in g.locator('#sl li').all_inner_texts()[:2]]}"); shot(g,"list"); say(g.locator("#sl li").first.inner_text().replace("\n"," ").split()[1] in("Норвегия,","Norway,"),"первым стоит самый известный"); g.fill("#sq","lucky"); g.keyboard.press("Enter"); g.wait_for_timeout(100); say(tried(g)==1 and g.inner_text("#smsg")==T["sm.many"],"тёзки: ввод просит выбрать"); g.fill("#sq","")
             if n==2:
                 say(N[t] not in g.inner_text("body") and g.locator(".s-name.on").count()==0,"до конца ник нигде не показан"); say(g.locator("#smlist .try h3").first.inner_text().endswith(N[i]),"новая попытка сверху"); g.wait_for_timeout(900); shot(g,"mid"); shot(g,"mid-full",True); say(g.evaluate(WIDE)<=0 and g.evaluate(CUT)==[],f"таблица не уезжает {g.evaluate(CUT)}")
                 g.reload(); g.wait_for_timeout(700); say(g.inner_text("#play-smoke")==T["play.go"],"после перезагрузки «Продолжить»"); g.click("#play-smoke"); g.wait_for_timeout(700); say(tried(g)==3,"три попытки на месте")
@@ -44,22 +45,22 @@ with sp() as p:
         say(g.evaluate(WIDE)<=0 and g.evaluate(CUT)==[],f"итог помещается {g.evaluate(CUT)}"); g.click("#smshare"); g.wait_for_timeout(150); s=g.evaluate("clip.at(-1)"); print(s); say(s.split("\n")[0].endswith(f"{'4' if ONLY=='win' else 'X'}/8") and not any(v in s for v in(N[t],)),"текст «Поделиться»")
         g.click("#menu"); g.wait_for_timeout(200); say(T["played"] in g.inner_text("#st-smoke") and T["played"] not in g.inner_text("#st-ace") and ("1" in g.inner_text("#st-smoke")),"меню: "+g.inner_text("#st-smoke").replace("\n"," ")+" | "+g.inner_text("#st-ace")); shot(g,"played"); g.click("#play-smoke"); g.wait_for_timeout(400); say(g.is_visible("#smres") and tried(g)==(4 if ONLY=="win" else 8),"«Мой результат» открывается"); c.close()
     if ONLY=="menu":
-        c=ctx(WD or 390); P={q["t"][LG]:q for q in D["prompts"]}; g=page(c,3); say(g.is_hidden("#menu"),"в меню кнопки «Меню» нет"); g.click("#play-smoke"); guess(g,wrong(today(g),1)[0]); g.click("#menu"); g.click("#play"); g.wait_for_timeout(300); task=g.inner_text("#task"); q=P[task]
+        c=ctx(WD or 390); P={q["t"][LG]:q for q in D["prompts"]}; g=page(c,3); say(g.is_hidden("#menu"),"в меню кнопки «Меню» нет"); g.click("#play-smoke"); guess(g,wrong(today(g),1)[0]); g.click("#menu"); go(g); g.wait_for_timeout(300); task=g.inner_text("#task"); q=P[task]
         g.fill("#ans",D["players"][q["a"][0][0]]["n"]); g.keyboard.press("Enter"); g.wait_for_timeout(300); g.click("#menu"); g.wait_for_timeout(500); say(g.is_visible("#start") and g.inner_text("#play")==T["play.go"] and g.inner_text("#play-smoke")==T["play.go"],"«Меню» во время выстрела; обе партии ждут"); g.wait_for_timeout(2500); say(g.is_visible("#start"),"меню не перебивается старым раундом")
-        g.click("#play"); g.wait_for_timeout(300); say(len(raw(g)["cur"]["r"])==1 and g.is_visible("#game") and g.inner_text("#task")!=task,"партия дня продолжается со 2-го раунда"); g.wait_for_timeout(1500); left=int(g.inner_text("#sec")); g.click("#menu"); g.wait_for_timeout(1500); g.click("#play"); g.wait_for_timeout(200); say(int(g.inner_text("#sec"))<left,"таймер раунда в меню не останавливается")
-        g.click("#menu"); g.click("#train"); g.wait_for_timeout(200); g.click("#menu"); say(g.is_visible("#start") and raw(g)["cur"] is None and raw(g)["keep"]["day"]==4 and g.inner_text("#play")==T["play.go"],"тренировка брошена, партия дня цела")
-        g.click("#train-smoke"); g.wait_for_timeout(500); guess(g,X["order"][100]); say("4" not in g.inner_text("#smtry") or True,"тренировка: "+g.inner_text("#smtry")); say(len(raw(g)["sm"]["days"])==1 and len(raw(g)["sm"]["arc"])==0,"тренировка в дни не пишется"); g.click("#menu")
-        g.click("#alb"); g.click("#col .tomenu"); say(g.is_visible("#start"),"«Меню» из коллекции")
-        for m in("ace","smoke"): g.click("#arch-"+m)
-        say(g.locator("#week-smoke button").count()==3 and g.locator("#week-ace button").count()==3,"архив: 3 прошлых дня из 7 возможных: "+g.locator("#week-smoke button").first.inner_text().replace("\n"," ")); shot(g,"week",True)
+        go(g); g.wait_for_timeout(300); say(len(raw(g)["cur"]["r"])==1 and g.is_visible("#game") and g.inner_text("#task")!=task,"партия дня продолжается со 2-го раунда"); g.wait_for_timeout(1500); left=int(g.inner_text("#sec")); g.click("#menu"); g.wait_for_timeout(1500); go(g); g.wait_for_timeout(200); say(int(g.inner_text("#sec"))<left,"таймер раунда в меню не останавливается")
+        g.click("#menu"); train(g); g.wait_for_timeout(200); g.click("#menu"); say(g.is_visible("#start") and raw(g)["cur"] is None and raw(g)["keep"]["day"]==4 and g.inner_text("#play")==T["play.go"],"тренировка брошена, партия дня цела")
+        train(g,"smoke"); g.wait_for_timeout(500); guess(g,X["order"][100]); say("4" not in g.inner_text("#smtry") or True,"тренировка: "+g.inner_text("#smtry")); say(len(raw(g)["sm"]["days"])==1 and len(raw(g)["sm"]["arc"])==0,"тренировка в дни не пишется"); g.click("#menu")
+        g.click("#alb"); g.click("#menu"); say(g.is_visible("#start"),"«Меню» из коллекции")
+        arch(g,"ace"); say(g.locator("#week-ace button").count()==3,"архив 7 раундов: 3 дня"); g.click("#menu"); arch(g,"smoke")
+        say(g.locator("#week-smoke button").count()==3,"архив: 3 прошлых дня из 7 возможных: "+g.locator("#week-smoke button").first.inner_text().replace("\n"," ")); shot(g,"week",True)
         g.locator("#week-smoke button").first.click(); g.wait_for_timeout(500); t=X["order"][2]; g.fill("#sq",N[t]); g.keyboard.press("Enter"); g.wait_for_selector("#smres:not([hidden])",timeout=8000); say("arc" in raw(g)["sm"] and raw(g)["sm"]["arc"]["3"]["g"]==[t] and T["sm.noday"]==g.inner_text("#smfacts"),"архив дыма: "+g.inner_text("#smtry")+", "+g.inner_text("#smfacts")); g.click("#menu")
-        g.locator("#week-ace button").first.click()
+        arch(g); g.locator("#week-ace button").first.click()
         for n in range(7):
             g.wait_for_selector("#game:not([hidden])",timeout=9000)
-            if n==2: g.click("#menu"); g.wait_for_timeout(150); say(T["part"] in g.locator("#week-ace button").first.inner_text(),"начатый день архива отмечен"); g.locator("#week-ace button").first.click(); g.wait_for_timeout(200)
+            if n==2: g.click("#menu"); g.wait_for_timeout(150); arch(g); say(T["part"] in g.locator("#week-ace button").first.inner_text(),"начатый день архива отмечен"); g.locator("#week-ace button").first.click(); g.wait_for_timeout(200)
             g.click("#pass"); g.wait_for_selector("#rev:not([hidden])",timeout=9000); g.wait_for_timeout(200); g.keyboard.press("Enter"); g.wait_for_timeout(100)
             if n==5: g.wait_for_timeout(200); g.keyboard.press("Enter")
-        g.wait_for_selector("#end:not([hidden])"); r=raw(g); say("3" in r["arc"] and r["days"]=={} ,"архив 7 раундов: "+g.inner_text("#etitle")+", серия не тронута"); g.click("#menu"); say(T["streak.0"] in g.inner_text("#st-ace") and T["streak.0"] in g.inner_text("#st-smoke") and g.locator("#week-ace .ok").count()==1,"серии по нулям, день архива отмечен")
+        g.wait_for_selector("#end:not([hidden])"); r=raw(g); say("3" in r["arc"] and r["days"]=={} ,"архив 7 раундов: "+g.inner_text("#etitle")+", серия не тронута"); g.click("#menu"); say(T["streak.0"] in g.inner_text("#st-ace") and T["streak.0"] in g.inner_text("#st-smoke"),"серии по нулям"); arch(g); say(g.locator("#week-ace .ok").count()==1,"день архива отмечен"); g.click("#menu")
         g.click("#play-smoke"); g.wait_for_timeout(400); o="en" if LG=="ru" else "ru"; g.click(f"[data-lang={o}]"); O=json.loads((R/f"src/i18n/{o}.json").read_text()); say(g.inner_text("#smh")==O["sm.name"] and tried(g)==1 and O["sm.land"] in g.inner_text("#smlist"),"язык меняется посреди партии"); c.close()
         # серия дыма: три дня подряд
         c=ctx(390)

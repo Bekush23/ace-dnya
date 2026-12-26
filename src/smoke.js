@@ -63,12 +63,13 @@ function suggest(text, DB, used = [], max = 6) {
   if (k.length > 3 && best.size < max) put(nearest(k, main, alt), 3);
   return [...best].sort((a, b) => a[1] - b[1] || (P[b[0]].f ?? -1) - (P[a[0]].f ?? -1) || a[0] - b[0]).slice(0, max).map(x => x[0]);
 }
-/* ник набран целиком и нажат ввод. many: подходят несколько игроков, пусть выберет */
-function findPlayer(text, DB) {
+/* ник набран целиком и нажат ввод. Тёзка, который намного известнее остальных, берётся сразу; many: известны примерно одинаково, пусть выберет */
+function findPlayer(text, DB, used = []) {
   let s = strip(text); if (!s) return { status: 'empty' };
   if (ALIAS[s]) s = strip(ALIAS[s]);
   const key = /[а-яё]/.test(s) ? phon : norm, k = key(s), { main, alt } = index(DB.players, key);
-  const list = main.get(k) || alt.get(k) || nearest(k, main, alt);
+  const all = byFame(DB.players, main.get(k) || alt.get(k) || nearest(k, main, alt)), free = all.filter(i => !used.includes(i)), list = free.length ? free : all.slice(0, 1), f = i => fameOf(DB.players, i);
+  if (list.length > 1 && f(list[0]) >= 10 && f(list[0]) >= 2 * f(list[1]) + 5) return { status: 'ok', i: list[0] };
   return !list.length ? { status: 'unknown' } : list.length > 1 ? { status: 'many', list } : { status: 'ok', i: list[0] };
 }
 /* две записи одной партии (вкладки, устройства): остаётся та, где названо больше */

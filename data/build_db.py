@@ -59,12 +59,19 @@ def fame(p):
     fresh=max(0,p["y"][1]-2016)*.8
     return STARP.get(id(p),0)+min(30,p["sn"]*.2)+min(20,len(p["sw"])*.8)+N(p)*1.5+wins(p)*4+(fins(p)-wins(p))*2+fresh
 for p in P: p["f"]=fame(p)
-KNOWN,LEG,DIM=22,55,9                                     # ниже KNOWN не бывает попаданием, выше LEG - эйсом, ниже DIM - только эйс
+KNOWN,LEG,DIM=22,55,9                                     # ниже KNOWN не бывает попаданием, ниже DIM - только эйс
+ACE=20; ACES=3                                            # общий порог: с известностью ACE и выше эйса не бывает ни в одном задании; меньше ACES эйсов - задание снято
+def recent(p):
+    """звезда последних трёх лет (S-tier с 2024 года): был в составе победителя и сыграл 12+ турниров, или трижды дошёл до полуфинала, или сыграл 30+"""
+    e=[x for x in p["st"] if x["e"] in EV and EV[x["e"]]["d"][:4]>="2024"]; pl=[x.get("pl") for x in e]
+    return len(e)>=12 and "1" in pl or sum(x in("1","2","3-4") for x in pl)>=3 or len(e)>=30
+for p in P: p["noace"]=p["f"]>=ACE or wins(p)>0 or isM(p) or recent(p)
 by={}
 for p in P:
     k=p["nick"]; by.setdefault(k,[]).append(p)
 def star(n,c=None):
     r=[p for p in by[n] if not c or p["country"]==c]; assert len(r)==1,(n,[(x["country"],teams(x)) for x in by[n]]); return r[0]
+OLDKEYS=set(json.load(open("prompt_ids.json")).values())
 Q=[]
 def q(key,f,*params,major=True):
     key,cat,text=make(key,params)
@@ -78,13 +85,13 @@ def q(key,f,*params,major=True):
         f_=P[i]["f"]; t=1 if r<h else 2 if r<s else 3
         if t==1 and f_<KNOWN and r>1: t=2
         if t==2 and f_<DIM and r>4: t=3
-        if t==3 and f_>=LEG: t=2
         tier.append(t)
     for (w,n_),v in FIX.items():
         if w==key: tier=[v if P[i]["nick"]==n_ else t for i,t in zip(a,tier)]
-    if 3 not in tier: tier[-1]=3
-    if 2 not in tier: tier[tier.index(3)]=2
-    Q.append(dict(k=key,t=text,a=[[i,t] for i,t in zip(a,tier)],c=cat))
+    tier=[2 if t==3 and P[i]["noace"] else t for i,t in zip(a,tier)]
+    off=tier.count(3)<ACES                                # снятое задание остаётся в базе ради сыгранных партий и вызовов, но больше не выпадает
+    if off and key not in OLDKEYS: return
+    Q.append(dict(k=key,t=text,a=[[i,t] for i,t in zip(a,tier)],c=cat,off=off))
 G={"NAVI":["natus vincere"],"G2":["g2"],"Ninjas in Pyjamas":["ninjas in pyjamas"],"fnatic":["fnatic"],"Team Liquid":["liquid"],"FaZe":["faze"],"Virtus.pro (или Outsiders)":["virtus.pro","outsiders"],"Cloud9":["cloud9"],"Astralis":["astralis"],"Vitality":["vitality"],"FURIA":["furia"],"Team Spirit":["spirit"],"MOUZ (или mousesports)":["mousesports","mouz"],"Complexity":["complexity"],"FlipSid3":["flipsid3"],"Heroic":["heroic"],"MIBR":["mibr"],"BIG":["big"],"HellRaisers":["hellraisers"],"Team EnVyUs":["envyus"],"Gambit":["gambit"],"ENCE":["ence"],"Renegades":["renegades"],"Imperial":["imperial.br"],"paiN":["pain"],"TYLOO":["tyloo"],"The MongolZ":["the mongolz"],"Dignitas":["dignitas"],"North":["north"],"GamerLegion":["gamerlegion"],"Titan":["titan"],"Vega Squadron":["vega squadron"],"Falcons":["falcons"]}
 for n,t in G.items(): q("major_team",lambda p:teams(p)&set(t),team(n))
 for c in ["Russia","Denmark","Sweden","France","Ukraine","Poland","Germany","Finland","Kazakhstan","Norway","Turkey","United Kingdom","Brazil","United States","Canada","Australia","China","Mongolia","Israel","Netherlands","Argentina","Romania","Slovakia","Belgium","Spain"]: q("major_land",lambda p:c in p["cs"],land(c))
@@ -175,9 +182,30 @@ gm=lambda p:set(p["full"]["games"]); real=lambda p:p["sn"]>0
 q("cs2_nomajor",lambda p:"cs2" in gm(p) and not p["ev"] and real(p),major=False)
 for L in "CEGLPVWXZ": q("s_letter",lambda p:p["nick"][:1].upper()==L and real(p),same("letter",L),major=False)
 q("s_digit",lambda p:re.search(r"\d",p["nick"]) and real(p),major=False)
+live=lambda k:next((not x["off"] for x in Q if x["k"]==k),None)            # есть ли уже похожее задание в игре
+# ================= замена снятых: общий порог убрал из них все эйсы =================
+for y in (2014,2015,2017,2021,2023,2025): q("major_year",lambda p:any(yr(e)==y for e in p["ev"]),same("year",y))
+for y in (2018,2019,2021,2022,2024,2025): q("major_debut",lambda p:p["ev"] and min(yr(e) for e in p["ev"])==y,same("year",y))
+for e_,n_ in [("ESL/One/2015/Cologne","ESL One: Cologne 2015"),("MLG/2016/Columbus","MLG Columbus 2016"),("ELEAGUE/2017/Major","ELEAGUE Major Atlanta 2017"),("ELEAGUE/2018/Major","ELEAGUE Major Boston 2018"),("FACEIT/2018/Major","FACEIT Major London 2018"),("Intel Extreme Masters/Season XIII/World Championship","IEM Katowice Major 2019"),("StarLadder/2019/Major","StarLadder Berlin Major 2019"),("PGL/2022/Antwerp","PGL Major Antwerp 2022"),("Intel Extreme Masters/2022/Rio","IEM Rio Major 2022"),("BLAST/Major/2023/Paris","BLAST.tv Paris Major 2023"),("PGL/2024/Copenhagen","PGL Major Copenhagen 2024"),("Perfect World/Major/2024/Shanghai","Perfect World Shanghai Major 2024"),("BLAST/Major/2025/Austin","BLAST.tv Austin Major 2025"),("StarLadder/2025/Major","StarLadder Budapest Major 2025")]:
+    q("major_event",lambda p:any(e["e"]==e_ for e in p["ev"]),same("event",n_))
+q("major_once",lambda p:N(p)==1)
+for n in ["s1mple","NiKo","ropz","ZywOo","coldzera","electroNic","m0NESY","GuardiaN","GeT_RiGhT","Snax","Zeus","FalleN","karrigan","device","olofmeister"]:
+    if not live(f"major_mate:{n}"): career_mates(n)
+have={x["k"] for x in Q}
+for t in ["North","Titan","Renegades","Imperial","HellRaisers","FlipSid3","TYLOO","GamerLegion"]:
+    if not live(f"major_team:{t}"): q("team",lambda p:t in p["all"],team(t),major=False)
+for c in ["Russia","Ukraine","Brazil","Sweden","Denmark","France","Poland","United States","Germany","Finland"]: q("s_land",lambda p:nat(p,c) and p["sn"]>0,land(c),major=False)
+for L in "GPE": q("major_letter",lambda p:p["nick"][0].upper()==L,same("letter",L))
+fresh_=0
+for _,x,y in sorted(pairs,reverse=True):                   # пары команд: с запасом эйсов, каждая команда не больше чем в четырёх
+    key=f"two_teams:{team(x)[0]}:{team(y)[0]}"
+    if key in have or use[x]>5 or use[y]>5 or fresh_>=12: continue
+    if sum(not p["noace"] for p in P if x in p["all"] and y in p["all"])<ACES: continue
+    k=len(Q); q("two_teams",lambda p:x in p["all"] and y in p["all"],team(x),team(y,"team2"),major=False)
+    if len(Q)>k: use[x]+=1; use[y]+=1; fresh_+=1
 ids=set()
 for x in Q:
-    assert not ids&{x["k"],*x["t"].values()}; ids|={x["k"],*x["t"].values()}; assert {t for _,t in x["a"]}=={1,2,3}
+    assert not ids&{x["k"],*x["t"].values()}; ids|={x["k"],*x["t"].values()}; assert x["off"] or {t for _,t in x["a"]}=={1,2,3}
     assert not re.search("[А-Яа-яЁё]",x["t"]["en"]) and not re.search("[{}]|None",x["t"]["ru"]+x["t"]["en"]),x["t"]
 T={"natus vincere":"NAVI","g2":"G2","ninjas in pyjamas":"NIP","liquid":"Liquid","faze":"FaZe","virtus.pro":"Virtus.pro","the one":"1win","mousesports":"mousesports","mouz":"MOUZ","big":"BIG","mibr":"MIBR","ence":"ENCE","pain":"paiN","tyloo":"TYLOO","envyus":"EnVyUs","sk":"SK","clg":"CLG","ibuypower":"iBUYPOWER","imperial.br":"Imperial","flipsid3":"FlipSid3","hellraisers":"HellRaisers","furia":"FURIA","fnatic":"fnatic","the mongolz":"The MongolZ","gamerlegion":"GamerLegion","ldlc":"LDLC","lgb":"LGB","nrg":"NRG","og":"OG","tsm":"TSM","eg":"Evil Geniuses","dat":"dAT","fut":"FUT","ihc":"IHC","koi":"KOI","saw":"SAW","esc":"ESC","b8":"B8","m80":"M80","avangar":"AVANGAR","verygames":"VeryGames","myxmg":"mousesports","betboom":"BetBoom","bb team":"BetBoom","parivision":"PARIVISION","pvision":"PARIVISION","forze":"forZe","godsent":"GODSENT","red canids":"RED Canids","intz":"INTZ","flyquest":"FlyQuest"}
 T["myxmg"]="myXMG"
@@ -187,7 +215,7 @@ def best(p):
     for e in p["full"]["stier"]+p["full"]["teams"]: k=canon(e["t"]); c[k]+=1; orig.setdefault(k,re.sub(r"<[^>]+>","",e["t"]))
     for e in p["ev"]: c[canon(e["t"])]+=1
     return ", ".join(SHOW.get(t,t) if t in SAME else orig.get(t,T.get(t,t)) for t,_ in c.most_common(2))
-print(collections.Counter(x["c"] for x in Q))
+print("в игре:",collections.Counter(x["c"] for x in Q if not x["off"]),"снято:",sum(x["off"] for x in Q))
 inq={i for x in Q for i,_ in x["a"]}
 # --- разделы коллекции. В альбоме только те, кого можно назвать хотя бы в одном задании
 import html
@@ -222,9 +250,14 @@ def rec(i,p):
 # постоянные id: у игрока номер страницы Liquipedia (не меняется при переименовании), у задания id из реестра
 from ids import assign
 REG=json.load(open("prompt_ids.json")); PID=assign([x["k"] for x in Q],REG); json.dump(REG,open("prompt_ids.json","w"),ensure_ascii=False,indent=0)
-D=dict(players=[rec(i,p) for i,p in enumerate(P)],prompts=[dict(id=k,t=x["t"],a=x["a"],c=x["c"]) for k,x in zip(PID,Q)],teams=TEAMS,lands=[dict(ru=c,en=EN[c]) for c in LANDS],majors=[evname(e) for _,e in MJS])
+D=dict(players=[rec(i,p) for i,p in enumerate(P)],prompts=[dict(id=k,t=x["t"],a=x["a"],c=x["c"],**({"z":1} if x["off"] else {})) for k,x in zip(PID,Q)],teams=TEAMS,lands=[dict(ru=c,en=EN[c]) for c in LANDS],majors=[evname(e) for _,e in MJS],past=json.load(open("past.json"))["ace"])
 assert len({p["id"] for p in D["players"]})==len(P) and len(set(PID))==len(Q)
 json.dump(D,open("db.json","w"),ensure_ascii=False,separators=(",",":"))
+# --- порядок дней
+import sys,careers
+if "--replan" in sys.argv:
+    import schedule
+    full_=careers.full(); schedule.plan({p["full"]["id"]:p["f"] for p in P},lambda i:(lambda c:not c[1] and 3<=len(c[0])<=10)(careers.career(full_[i])))
 # --- режим «Кто в дыму?»
 import smoke
 _t={}
@@ -232,7 +265,6 @@ def mates(s,p): return _t.setdefault(id(s),together(s))(p)
 SM,_,_=smoke.build(P,canon,lambda k,t:SHOW.get(k,k) if k in SAME else re.sub(r"<[^>]+>|\s*\([^)]*team\)","",t),mates,lands,EN,LANDS)
 print("дым:",len(SM["order"]),"загадываемых,",len(SM["teams"]),"команд,",len(json.dumps(SM,ensure_ascii=False,separators=(",",":"))),"знаков")
 # --- режим «Трансферы»
-import careers
 for i,p in enumerate(P): p["inq"]=i in inq
 TD,_=careers.build(P,canon,lambda k,t:SHOW.get(k,k) if k in SAME else re.sub(r"<[^>]+>","",t))
 print("трансферы:",len(TD["order"]),"загадываемых,",len(TD["teams"]),"команд,",len(json.dumps(TD,ensure_ascii=False,separators=(",",":"))),"знаков")
