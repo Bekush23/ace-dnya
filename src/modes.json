@@ -1,0 +1,4 @@
+[
+ {"id": "ace", "name": "ace.name", "lead": "ace.lead", "sfx": ""},
+ {"id": "smoke", "name": "sm.name", "lead": "sm.lead", "sfx": "-smoke"}
+]

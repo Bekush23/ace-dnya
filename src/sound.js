@@ -18,6 +18,7 @@ function kit(ctx, out) {
     shell(t) { metal(t, [4100, 6150, 7900], .13, .11, .92 + Math.random() * .16); },
     clank(t, i) { metal(t, [830, 1390, 2240, 3310], .22 / (1 + (i || 0) * .6), .2, .94 + Math.random() * .12); },
     fall(t) { noise(t, 'lowpass', 420, 90, .55, .2); tone(t, 'sine', 85, 45, .4, .18); },
+    smoke(t) { noise(t, 'bandpass', 420, 1500, .5, .55, .6, .16); },
     ace(t) { [262, 330, 392, 523].forEach((f, i) => { for (const u of [1, 1.006]) tone(t + i * .075, 'triangle', f * u, f * u, .16, 1.1 - i * .1, .012); }); metal(t + .3, [1047, 1568], .1, .9); },
     beep(t, last) { tone(t, 'square', last ? 1320 : 990, last ? 1320 : 990, .32, last ? .26 : .09, .004); }
   };

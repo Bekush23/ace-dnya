@@ -148,13 +148,15 @@ use=collections.Counter(); n=0
 for _,x,y in sorted(pairs,reverse=True):
     if use[x]<4 and use[y]<4 and n<18: q("two_teams",lambda p:x in p["all"] and y in p["all"],team(x),team(y,"team2"),major=False); use[x]+=1; use[y]+=1; n+=1
 def spans(p): return [(canon(x["t"]),x["f"],x["to"],x.get("x",0)) for x in p["full"]["teams"] if x.get("f") and x.get("to")]
-def career_mates(n,c=None):
-    s=star(n,c); sp=spans(s); ev={(e["e"],canon(e["t"])) for e in s["full"]["stier"]}|{(e["e"],canon(e["t"])) for e in s["ev"]}
+def together(s):
+    """-> f(p): играл ли p вместе с s (один состав турнира или пересечение сроков в команде)"""
+    sp=spans(s); ev={(e["e"],canon(e["t"])) for e in s["full"]["stier"]}|{(e["e"],canon(e["t"])) for e in s["ev"]}
     def f(p):
         if p is s: return False
         if any((e["e"],canon(e["t"])) in ev for e in p["full"]["stier"]+p["ev"]): return True
         return any(t==u and (a<d and c_<b or (x or y) and a<=d and c_<=b) for t,a,b,x in sp for u,c_,d,y in spans(p))
-    q("mate",f,same("nick",n),major=False)
+    return f
+def career_mates(n,c=None): q("mate",together(star(n,c)),same("nick",n),major=False)
 star=lambda n,c=None:max((p for p in by[n] if not c or p["country"]==c),key=lambda p:(len(p["ev"]),p["sn"]))
 for n in ["f0rest", "NEO", "TaZ", "pashaBiceps", "dupreeh", "flusha", "JW", "rain", "EliGE", "huNter-", "Magisk", "frozen", "donk", "sh1ro", "b1t", "Boombl4", "Aleksib", "cadiaN", "KSCERATO", "XANTARES", "gla1ve"]: career_mates(n)
 for c in ["Russia","Denmark","Sweden","France","Ukraine","Poland","Germany","Finland","Brazil","United States","China","Turkey","Canada","Australia"]:
@@ -200,8 +202,9 @@ Japan=Япония|Bosnia and Herzegovina=Босния и Герцеговина
 Azerbaijan=Азербайджан|Italy=Италия|Guatemala=Гватемала|Armenia=Армения|Kyrgyzstan=Киргизия|Lebanon=Ливан|Morocco=Марокко|Colombia=Колумбия
 Montenegro=Черногория|Malta=Мальта|Uzbekistan=Узбекистан|Hong Kong=Гонконг|Taiwan=Тайвань|El Salvador=Сальвадор|Saudi Arabia=Саудовская Аравия|Peru=Перу
 Austria=Австрия|Luxembourg=Люксембург|Iraq=Ирак|Iceland=Исландия|Georgia=Грузия|Palestine=Палестина|United Arab Emirates=ОАЭ|Tajikistan=Таджикистан""".strip().replace(chr(10),"|").split("|"))
-RU.update({"Czechia":"Чехия","Czech":"Чехия"}); NOLAND={"xx","Non-representing"}
-EN={v:k for k,v in reversed(RU.items())}; EN["Чехия"]="Czechia"   # английское название для коллекции
+RU.update(l.split("=") for l in "Singapore=Сингапур|Somalia=Сомали|Faroe Islands=Фарерские острова|Syria=Сирия|Slovenia=Словения|Turkmenistan=Туркмения|Cambodia=Камбоджа|Kuwait=Кувейт|Pakistan=Пакистан|Ecuador=Эквадор|Venezuela=Венесуэла|Afghanistan=Афганистан|Iran=Иран|Croatia=Хорватия|Sudan=Судан|Tunisia=Тунис".split("|"))
+RU.update({"Czechia":"Чехия","Czech":"Чехия","ru":"Россия"}); NOLAND={"xx","Non-representing"}
+EN={v:k for k,v in reversed(RU.items())}; EN["Чехия"]="Czechia"; EN["Россия"]="Russia"   # английское название для коллекции
 def lands(p): return list(dict.fromkeys(RU[c] for c in [p["full"]["countries"][0],*sorted(p["cs"])] if c not in NOLAND))
 LC=collections.Counter(c for i in inq for c in lands(P[i])); LANDS=[c for c,_ in sorted(LC.items(),key=lambda x:(-x[1],x[0]))]
 TEAMS=[SHOW.get(t,t) for t in SAME]; TI={t:k for k,t in enumerate(SAME)}
@@ -222,5 +225,11 @@ REG=json.load(open("prompt_ids.json")); PID=assign([x["k"] for x in Q],REG); jso
 D=dict(players=[rec(i,p) for i,p in enumerate(P)],prompts=[dict(id=k,t=x["t"],a=x["a"],c=x["c"]) for k,x in zip(PID,Q)],teams=TEAMS,lands=[dict(ru=c,en=EN[c]) for c in LANDS],majors=[evname(e) for _,e in MJS])
 assert len({p["id"] for p in D["players"]})==len(P) and len(set(PID))==len(Q)
 json.dump(D,open("db.json","w"),ensure_ascii=False,separators=(",",":"))
+# --- режим «Кто в дыму?»
+import smoke
+_t={}
+def mates(s,p): return _t.setdefault(id(s),together(s))(p)
+SM,_,_=smoke.build(P,canon,lambda k,t:SHOW.get(k,k) if k in SAME else re.sub(r"<[^>]+>|\s*\([^)]*team\)","",t),mates,lands,EN,LANDS)
+print("дым:",len(SM["order"]),"загадываемых,",len(SM["teams"]),"команд,",len(json.dumps(SM,ensure_ascii=False,separators=(",",":"))),"знаков")
 print(len(Q),"prompts",len(json.dumps(D,ensure_ascii=False)))
 for x in Q: print(len(x["a"]),x["t"]["ru"],"/",x["t"]["en"],"|",*[",".join([P[i]["nick"] for i,t in x["a"] if t==k][:5]) for k in(1,2,3)],sep="  ")

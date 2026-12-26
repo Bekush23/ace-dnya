@@ -360,7 +360,7 @@ function create(canvas, opt = {}) {
 
   /* накладки поверх сцены */
   const el = (cls, txt) => { const e = document.createElement('div'); e.className = cls; if (txt != null) e.textContent = txt; hud.appendChild(e); return e; };
-  const feed = el('s-feed'), big = el('s-big'), vign = el('s-vign'), cross = el('s-cross'); for (let i = 0; i < 4; i++) cross.appendChild(document.createElement('i'));
+  const tag = el('s-name'), feed = el('s-feed'), big = el('s-big'), vign = el('s-vign'), cross = el('s-cross'); for (let i = 0; i < 4; i++) cross.appendChild(document.createElement('i'));
   const SKULL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c-5 0-8 3.4-8 7.6V15h3l1 3h8l1-3h3v-4.400C20 6.400 17 3 12 3z"/><path class="c" d="M12 6v8M8 10h8" /></svg>';
   function kill(name, bot, head, kind = 'head') { const r = document.createElement('div'); r.className = 's-kill ' + kind; const a = document.createElement('b'), v = document.createElement('span'), g = document.createElement('i'); a.textContent = name; v.textContent = bot; g.className = 's-gun' + (head ? ' hs' : ''); if (head) g.innerHTML = SKULL; r.append(a, g, v); feed.appendChild(r); while (feed.children.length > 5) feed.firstChild.remove(); setTimeout(() => r.classList.add('old'), 3600); setTimeout(() => r.remove(), 4200); }
   const labels = []; const label = (pos, txt, cls = '') => { const e = el('s-dmg ' + cls, txt); labels.push({ e, pos: pos.clone(), t: 0 }); };
@@ -368,7 +368,8 @@ function create(canvas, opt = {}) {
 
   /* состояние */
   let W = 1, H = 1, view = { x: 0, y: 0, w: 1, h: 1 }, aspect = 1, clock = 0, slow = 1, dead = false, dbl = false, low = 0;
-  const S = { door: 0, doorTo: 0, burst: 0, yaw: 0, pitch: 0, tyaw: 0, tpitch: -.02, hold: false, kick: 0, kickV: 0, shake: 0, roll: 0, drop: 0, flash: 0, flash2: 0, draw: 1, tilt: 0 };
+  const S = { door: 0, doorTo: 0, burst: 0, yaw: 0, pitch: 0, tyaw: 0, tpitch: -.02, hold: false, kick: 0, kickV: 0, shake: 0, roll: 0, drop: 0, flash: 0, flash2: 0, draw: 1, tilt: 0, dolly: 0 };
+  let haze = null;                                                       // дым режима «Кто в дыму?»: {q: густота 1..0, to, shade, o: спрайты}
   let tweens = [], cues = [], act = null, round = null, enemy = squad[0], botN = 0;
   const tween = (dur, fn, ease = smooth, delay = 0) => tweens.push({ dur, fn, ease, t: -delay }), cue = (t, fn) => cues.push({ t, fn });
   const nextBot = () => { const b = say('bots'); return b[botN++ % b.length]; };
@@ -396,7 +397,23 @@ function create(canvas, opt = {}) {
   }
 
   const clearActs = () => { tweens = []; cues = []; slow = 1; labels.splice(0).forEach(l => l.e.remove()); };
-  function restore() { clearActs(); feed.textContent = ''; S.roll = S.drop = 0; S.burst = 0; vign.className = 's-vign'; big.className = 's-big'; cross.style.opacity = ''; eyeRest(); squad.forEach(f => { f.reset(); f.pose(clock); }); }
+  /* дым вокруг бойца в арке. Спрайты создаются при первом входе в режим */
+  const clouds = [];
+  function makeClouds() { if (clouds.length) return; const m = glowTex([[0, C.puff[0]], [.45, C.puff[1]], [1, C.none]]); let s = 11; const r = (a, b) => a + (b - a) * ((s = s * 16807 % 2147483647) / 2147483647);
+    for (let i = 0; i < 60; i++) { const front = i % 3 > 0, o = new T.Sprite(new T.SpriteMaterial({ map: m, color: C.haze[i % C.haze.length], transparent: true, depthWrite: false, opacity: 0 })); o.visible = false; scene.add(o);
+      clouds.push({ o, x: r(-1.9, 1.9), y: r(-.1, 2.9), z: front ? HZ + r(.45, 1.5) : HZ - r(.3, .9), size: r(1.5, 2.9), w: r(.15, .4), ph: r(0, 6.3), a: front ? r(.34, .5) : r(.6, .85), front }); } }
+  const HZ = -3.7;
+  const dim = k => enemy.root.traverse(o => { const m = o.material; if (!m) return; m.userData.base ||= m.color.clone(); m.color.copy(m.userData.base).multiplyScalar(1 - k); });
+  function clearHaze() { if (!haze) return; dim(0); haze = null; clouds.forEach(c => c.o.visible = false); tag.className = 's-name'; tag.textContent = ''; }
+  /* q: густота дыма от 1 до 0. Первый вызов ставит бойца в арку, следующие плавно меняют густоту */
+  function smoke(q, o = {}) {
+    if (!haze) { if (act) skip(); restore(); round = null; makeClouds(); enemy = squad[(o.look ?? 0) % squad.length]; enemy.reset(); enemy.root.visible = true; Object.assign(enemy.p, { x: 0, z: HZ, aim: .35, crouch: 0, lean: 0 }); enemy.p.yaw = face(enemy); S.doorTo = 1; S.draw = 0; haze = { q, to: q, shade: 1, on: true }; dim(.93); clouds.forEach(c => c.o.visible = true); cross.style.opacity = 0; return; }
+    haze.to = q; if (reduced) haze.q = q; else { puff(V(rnd(-.8, .8), rnd(.6, 1.8), HZ + 1), 10, { col: C.haze[0], size: .8, grow: 1.6, spread: 1.6, up: .7, life: 1.1, a: .35 }); on('smoke'); }
+  }
+  const showName = o => { tag.textContent = o.name; tag.className = 's-name on' + (o.win ? ' win' : ''); };
+  const lift = o => { if (!haze) return; haze.q = haze.to = 0; haze.shade = 0; dim(0); showName(o); };
+
+  function restore() { clearHaze(); clearActs(); feed.textContent = ''; S.roll = S.drop = 0; S.burst = 0; vign.className = 's-vign'; big.className = 's-big'; cross.style.opacity = ''; eyeRest(); squad.forEach(f => { f.reset(); f.pose(clock); }); }
   function startRound(o = {}) { if (act) skip(); restore(); enemy = squad[(o.look ?? Math.floor(Math.random() * 3)) % squad.length]; enemy.reset(); enemy.root.visible = true; round = { t: 0 }; S.door = 0; S.doorTo = 1; S.draw = 1; if (!reduced) tween(.45, t => S.draw = 1 - t, out); else S.draw = 0; on('doors'); behave(0); }
   /* сколько осталось: 1 - начало, 0 - конец. По этой доле закрываются двери */
   function setTime(frac, sec) { S.doorTo = clamp(.06 + .94 * frac); low = sec != null && sec <= 5 && sec > 0 ? 1 : 0; }
@@ -419,6 +436,9 @@ function create(canvas, opt = {}) {
     timeout() { const f = enemy; expose(f, .2); S.hold = false; look(f.world('head'), aspect < 1 ? 1 : .55);
       cue(.3, () => { f.root.updateWorldMatrix(true, true); const m = f.gun.localToWorld(V(0, .02, .58)); flash2.position.copy(m); lamp2.position.copy(m).z += .3; flash2.visible = true; S.flash2 = 1; tracer(m, V(.25, 1.45, 4.4)); puff(m, 3, { size: .08, grow: 2, spread: .2, col: C.smoke, a: .5 }); f.p.flinch = .22; tween(.2, t => f.p.flinch = .22 * (1 - t)); on('enemy-shot'); vign.className = 's-vign hurt'; if (!reduced) S.shake = 1; });
       cue(.42, () => { cross.style.opacity = 0; if (!reduced) tween(.75, t => { S.roll = t * 1.12; S.drop = t * 1.22; S.draw = t * .9; }, inn); }); return 1.75; },
+    /* дым рассеивается, над бойцом ник. Угадан: ещё выстрел в стену рядом и золотая вспышка */
+    unveil(o) { if (!haze) smoke(.3); haze.to = 0; on('smoke'); tween(.8, t => { haze.shade = 1 - t; dim(.93 * (1 - t)); }, smooth, .15); tween(.7, t => { enemy.p.aim = .35 * (1 - t); }, smooth, .3); act.fin = o; cue(.8, () => showName(o));
+      if (!o.win) return 1.5; const wall = V(1.95, 2.75, ARCH.z + .02); cue(.95, () => { S.hold = true; look(wall, .5); }); cue(1.12, () => { shoot(wall, true); on('ace'); for (let i = 0; i < 10; i++) spark(V(rnd(-1.4, 1.4), rnd(1, 2.8), HZ), 3, V(0, 1, 0), 3); }); cue(1.45, eyeRest); return 2.2; },
     miss() { const sd = enemy.p.x > 0 ? 1 : -1, wall = V(sd * rnd(2.1, 2.7), rnd(2.35, 2.7), ARCH.z + .02); S.hold = true; tween(.09, () => look(wall), out); cue(.1, () => { shoot(wall, true); enemy.p.duck = 1; }); cue(.42, eyeRest); return .5; }
   };
   const cue2 = (real, fn) => cues.push({ t: real, fn, real: true });
@@ -438,7 +458,7 @@ function create(canvas, opt = {}) {
     dbl = !!(o.double ?? dbl); applyGold(); let done; const promise = new Promise(r => done = r); clearActs(); act = { kind, t: 0, real: 0, done, promise }; act.len = ends[kind](o); act.promise = promise; return promise;
   }
   function finish() { if (!act) return; const a = act; act = null; if (a.kind === 'miss') { clearActs(); eyeRest(); } a.done(a.kind); }
-  function skip() { if (!act) return; const k = act.kind; if (k !== 'miss') { tweens.forEach(w => w.fn(1, 1)); clearActs(); round = null; } finish(); }
+  function skip() { if (!act) return; const k = act.kind; if (k !== 'miss') { tweens.forEach(w => w.fn(1, 1)); clearActs(); round = null; if (act.fin) { lift(act.fin); eyeRest(); } } finish(); }
   const applyGold = () => { vm.gun.material = dbl ? gold : vMetal; };
   const setDouble = v => { dbl = !!v; applyGold(); };
 
@@ -462,12 +482,14 @@ function create(canvas, opt = {}) {
     for (const w of tweens.slice()) { w.t += dt; if (w.t < 0) continue; const r = clamp(w.t / w.dur); w.fn(w.ease(r), r); if (r >= 1) tweens.splice(tweens.indexOf(w), 1); }
     for (const c of cues.slice()) { if (c.real) { c.t -= real; if (c.t > 0) continue; } else if (!act || act.t < c.t) continue; cues.splice(cues.indexOf(c), 1); c.fn(); }
     if (act && act.t >= act.len) { if (act.kind !== 'miss') round = null; finish(); }
+    if (haze) { haze.q += (haze.to - haze.q) * (1 - Math.exp(-real * 2.2)); for (const c of clouds) { const t = clock * c.w + c.ph, k = haze.q; c.o.position.set(c.x + Math.sin(t) * .28 + c.x * (1 - k) * .5, c.y + Math.sin(t * .7 + 1) * .16 + (1 - k) * .35, c.z); c.o.scale.setScalar(c.size * (1 + (1 - k) * .35)); c.o.material.rotation = t * .3; c.o.material.opacity = c.a * (c.front ? k : k ** .7); }}
+    S.dolly += ((haze ? 2.1 : 0) - S.dolly) * (reduced ? 1 : 1 - Math.exp(-real * 5));
     // двери
     const dTo = S.burst ? 1 : S.doorTo; S.door += (dTo - S.door) * (1 - Math.exp(-dt * (S.burst ? 14 : 5))); const ang = S.door * 1.72; yard.left.rotation.y = ang; yard.right.rotation.y = -ang;
     // камера
     const k = 1 - Math.exp(-real * (S.hold ? 26 : 7)); if (!S.hold && !act && enemy.root.visible) { S.tyaw = Math.atan2(-(enemy.p.x), 7) * .16; S.tpitch = -.02; } S.yaw += (S.tyaw - S.yaw) * k; S.pitch += (S.tpitch - S.pitch) * k;
     S.kickV += (-S.kick * 260 - S.kickV * 22) * Math.min(real, .02); S.kick += S.kickV * Math.min(real, .02); S.shake *= Math.exp(-real * 6); const sk = reduced ? 0 : 1, sway = reduced ? 0 : 1;
-    cam.position.set(EYE.x + S.drop * .35, EYE.y - S.drop + Math.sin(clock * 1.5) * .006 * sway, EYE.z); cam.rotation.set(S.pitch + S.kick * .05 * sk + rnd(-1, 1) * S.shake * .02, S.yaw + Math.sin(clock * .9) * .0025 * sway + rnd(-1, 1) * S.shake * .02, -S.roll);
+    cam.position.set(EYE.x + S.drop * .35, EYE.y - S.drop + Math.sin(clock * 1.5) * .006 * sway, EYE.z - S.dolly); cam.rotation.set(S.pitch + S.kick * .05 * sk + rnd(-1, 1) * S.shake * .02, S.yaw + Math.sin(clock * .9) * .0025 * sway + rnd(-1, 1) * S.shake * .02, -S.roll);
     // винтовка в руках
     const g = vm.group, b = vm.base; g.scale.setScalar(vm.scale); g.position.set(b.x + Math.sin(clock * 1.1) * .003 * sway - (S.yaw - S.tyaw) * .06, b.y + Math.sin(clock * 2.2) * .0025 * sway - S.draw * .28, b.z + S.kick * .16 * (sk || .4)); g.rotation.set(.035 + S.kick * .22 * (sk || .3) - S.draw * .7, .075 + (S.tyaw - S.yaw) * .12, Math.sin(clock * 1.1) * .006 * sway + S.draw * .3);
     S.flash = Math.max(0, S.flash - real * 8); flash.visible = S.flash > 0; flash.scale.setScalar(.2 + S.flash * .1); lamp.intensity = reduced ? 0 : S.flash * (act && act.kind === 'ace' ? 16 : 34); S.flash2 = Math.max(0, S.flash2 - real * 9); flash2.visible = S.flash2 > 0; flash2.scale.setScalar(.35 + S.flash2 * .55); lamp2.intensity = reduced ? 0 : S.flash2 * 26;
@@ -479,13 +501,14 @@ function create(canvas, opt = {}) {
     for (let i = bodies.length - 1; i >= 0; i--) { const q = bodies[i]; q.life -= dt; if (q.life <= 0) { if (shells.includes(q.o)) q.o.visible = false; bodies.splice(i, 1); continue; } if (q.rest) continue; q.v.y -= 9.8 * dt; q.o.position.addScaledVector(q.v, dt); q.o.rotation.x += q.w.x * dt; q.o.rotation.y += q.w.y * dt; q.o.rotation.z += q.w.z * dt;
       if (q.o.position.y < q.r && q.v.y < 0) { q.o.position.y = q.r; q.onHit && q.onHit(q.n); q.n++; if (q.v.y > -.7) q.rest = true; q.v.y *= -q.bounce; q.v.x *= .6; q.v.z *= .6; q.w.multiplyScalar(.5); } }
     // подписи над бойцами
+    if (haze) { cam.updateMatrixWorld(); const n = V(enemy.p.x, 2.3, enemy.p.z).project(cam); tag.style.transform = `translate(${(n.x + 1) / 2 * W}px,${(1 - n.y) / 2 * H}px) translate(-50%,-100%)`; }
     for (let i = labels.length - 1; i >= 0; i--) { const l = labels[i]; l.t += real; if (l.t > 1.1) { l.e.remove(); labels.splice(i, 1); continue; } const n = l.pos.clone(); n.y += out(l.t / .7) * .35; n.project(cam); l.e.style.transform = `translate(${(n.x + 1) / 2 * W}px,${(1 - n.y) / 2 * H}px) translate(-50%,-100%)`; l.e.style.opacity = l.t > .75 ? 1 - (l.t - .75) / .35 : 1; }
     cross.classList.toggle('kick', S.kick > .04);
   }
   let last = 0, raf = 0;
   function frame(now) { if (dead) return; raf = requestAnimationFrame(frame); if (paused || document.hidden) { last = now; return; } const ms = now - last; last = now; watch(ms); step(ms / 1000); R.render(scene, cam); }
   const render = () => R.render(scene, cam);
-  const api = { startRound, setTime, setDouble, play, skip, resize, step, render, fps: 0, quality, get busy() { return !!act; }, get info() { return R.info.render; }, debug: { squad, cam, S, scene, vm }, pause: v => paused = v, dispose() { dead = true; cancelAnimationFrame(raf); R.dispose(); } };
+  const api = { startRound, smoke, setTime, setDouble, play, skip, resize, step, render, fps: 0, quality, get busy() { return !!act; }, get info() { return R.info.render; }, debug: { squad, cam, S, scene, vm }, pause: v => paused = v, dispose() { dead = true; cancelAnimationFrame(raf); R.dispose(); } };
   /* прогрев: один раз рисуем всё, что появится позже, чтобы первый выстрел не дёргал картинку */
   resize(); restore(); { const hid = []; scene.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true; } }); vm.gun.material = gold; R.render(scene, cam); vm.gun.material = vMetal; R.render(scene, cam); hid.forEach(o => o.visible = false); }
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); dead = true; on('lost'); });

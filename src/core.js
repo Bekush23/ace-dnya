@@ -44,6 +44,17 @@ function index(players, key) {
   return byKey.get(key);
 }
 
+/* на кого похож ник с опечаткой: номера игроков с наименьшим числом ошибок */
+function nearest(k, main, alt) {
+  let best = k.length >= 8 ? 2 : k.length >= 4 ? 1 : 0, near = [];
+  if (best) for (const m of [main, alt]) for (const [q, list] of m) {
+    const d = dist(k, q, best);
+    if (d < best) { best = d; near = []; }
+    if (d <= best) near.push(list);
+  }
+  return [...new Set(near.flat())];
+}
+
 /* answers: [[индекс игрока, редкость 1..3], ...]; used: индексы, уже названные сегодня.
    unsure: опечатка одинаково похожа на разные ники, list - на кого именно */
 function match(input, players, answers, used = []) {
@@ -60,13 +71,7 @@ function match(input, players, answers, used = []) {
   };
   const exact = [...(main.get(k) || []), ...(alt.get(k) || [])];
   if (exact.length) return pick(exact, false);
-  let best = k.length >= 8 ? 2 : k.length >= 4 ? 1 : 0, near = [];
-  if (best) for (const m of [main, alt]) for (const [q, list] of m) {
-    const d = dist(k, q, best);
-    if (d < best) { best = d; near = []; }
-    if (d <= best) near.push(list);
-  }
-  const who = [...new Set(near.flat())];
+  const who = nearest(k, main, alt);
   if (!who.length) return { status: 'unknown' };
   const names = new Set(who.map(i => key(players[i].n)));
   return names.size > 1 ? { status: 'unsure', list: who } : pick(who, true);
@@ -104,4 +109,4 @@ function shareText(day, rounds, url) {
   const sum = rounds.reduce((a, r) => a + score(r.tier, r.dbl), 0);
   return `${Lang.t('share.text', { day, n: sum })}\n${rounds.map(r => MARK[r.tier]).join('')}` + (url ? `\n${url}` : '');
 }
-if (typeof module !== 'undefined') module.exports = { norm, phon, match, dayIndex, nextDayAt, dailySet, score, streak, shareText, shuffle };
+if (typeof module !== 'undefined') module.exports = { strip, dist, index, nearest, ALIAS, EPOCH, DAY, norm, phon, match, dayIndex, nextDayAt, dailySet, score, streak, shareText, shuffle };

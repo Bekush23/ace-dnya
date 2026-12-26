@@ -33,6 +33,7 @@ const THEME = (() => {
     flags: ['#d65a58', '#eadcf0', door, '#f0b04e'], trunk: ['#5a3f58', '#4c3650'], leaves: ['#3a5a62', '#46706c'], bags: ['#b48c78', '#a57e70', '#c09a80'], barrel: '#2f6a72', barrelRing: '#234f5c', barrelTop: '#3f838a',
     // выстрелы, дым, следы
     muzzle: [a('#ff962a', .75), a('#ffd66e', .95), '#fffbe6'], puff: [a(white, .85), a(white, .4), a(white, 0)], dust: '#e0ab7c', smoke: '#e8dcec', grit: '#7a5a78', chips: '#cdb8dc', cloud: '#cdb4c0', spark: '#ffd873', tracer: '#ffe9a8', hole: '#241c3e', brass: '#e8b84a', brassRim: '#b98a2a',
+    haze: ['#cbb7d6', '#e2c0b4', '#b3a1cc', '#d9c8dc'],
     gold: '#d08c14', goldLit: '#ffe08a', goldGlow: '#3a2000', metalLit: '#7c7490', gunLit: '#a89cc0', steelLit: '#4c465e',
     // бойцы: пять вымышленных комплектов без эмблем
     looks: [
