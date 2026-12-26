@@ -231,5 +231,10 @@ _t={}
 def mates(s,p): return _t.setdefault(id(s),together(s))(p)
 SM,_,_=smoke.build(P,canon,lambda k,t:SHOW.get(k,k) if k in SAME else re.sub(r"<[^>]+>|\s*\([^)]*team\)","",t),mates,lands,EN,LANDS)
 print("дым:",len(SM["order"]),"загадываемых,",len(SM["teams"]),"команд,",len(json.dumps(SM,ensure_ascii=False,separators=(",",":"))),"знаков")
+# --- режим «Трансферы»
+import careers
+for i,p in enumerate(P): p["inq"]=i in inq
+TD,_=careers.build(P,canon,lambda k,t:SHOW.get(k,k) if k in SAME else re.sub(r"<[^>]+>","",t))
+print("трансферы:",len(TD["order"]),"загадываемых,",len(TD["teams"]),"команд,",len(json.dumps(TD,ensure_ascii=False,separators=(",",":"))),"знаков")
 print(len(Q),"prompts",len(json.dumps(D,ensure_ascii=False)))
 for x in Q: print(len(x["a"]),x["t"]["ru"],"/",x["t"]["en"],"|",*[",".join([P[i]["nick"] for i,t in x["a"] if t==k][:5]) for k in(1,2,3)],sep="  ")

@@ -10,6 +10,7 @@ const THEME = (() => {
     miss: result[0], hit: result[1], head: result[2], ace: result[3], door, wall, edge,
     plate: a(night, .9), raise: a(text, .09), 'raise-2': a(text, .17), line: a(text, .2), rim: a(text, .55),
     shade: a(black, .65), mvp: a(result[3], .16), 'bad-glow': a(bad, .9), 'ace-glow': a(result[3], .95), 'ace-soft': a(result[3], .55), outline: a(night, .85),
+    map: '#20264c', 'map-lit': '#2a3160', 'map-line': '#3a4277',   // тактическая карта в «Трансферах»
     // нарисованные двери, если 3D недоступно
     'f-wall': wall, 'f-top': '#3a3365', 'f-trim': '#3a3160', 'f-edge': edge, 'f-sky': horizon, 'f-sun': '#ffe3ab', 'f-far': '#7a4a72', 'f-glass': main, 'f-ground': ground, 'f-line': '#c98f5c',
     'f-wood': '#8a5a56', 'f-woodline': '#33264a', 'f-chest': '#4f4a7c', 'f-door': door, 'f-panel': '#2a97a3', 'f-gap': '#0f4a56', 'f-knob': main

@@ -2,6 +2,7 @@
 Запуск: python3 test/duel.py [папка для скриншотов] [main|edge]"""
 import json,pathlib,re,sys
 from playwright.sync_api import sync_playwright as sp
+DAY0=int((__import__("time").time()+108e2-__import__("calendar").timegm((2026,12,25,0,0,0)))//86400)   # сколько дней прошло с первого: тесты играют в «день 1»
 R=pathlib.Path(__file__).resolve().parent.parent; OUT=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else "/tmp"); PART=sys.argv[2] if len(sys.argv)>2 else ""; bad=0
 HTML=(R/"index.html").read_text(); D=json.loads((R/"data/db.json").read_text()); U="http://ace.test/"
 def say(ok,t):
@@ -14,7 +15,7 @@ with sp() as p:
     def profile(): 
         c=b.new_context(locale="ru-RU",viewport=dict(width=390,height=780),device_scale_factor=2,has_touch=True,is_mobile=True); c.route("**/*",lambda r:r.fulfill(body=HTML,content_type="text/html; charset=utf-8") if r.request.url.split("#")[0]==U else r.abort()); return c
     def page(c,url=U,day=0,gl=False,share=True):
-        g=c.new_page(); g.on("pageerror",lambda e:err.append(str(e))); g.add_init_script(("" if gl else NOGL)+(SHARE if share else NOSHARE)+f"Date.now=(o=>()=>o()+{day}*864e5)(Date.now)"); g.goto(url); g.wait_for_timeout(700 if gl else 250); return g
+        g=c.new_page(); g.on("pageerror",lambda e:err.append(str(e))); g.add_init_script(("" if gl else NOGL)+(SHARE if share else NOSHARE)+f"Date.now=(o=>()=>o()-{DAY0}*864e5+{day}*864e5)(Date.now)"); g.goto(url); g.wait_for_timeout(700 if gl else 250); return g
     shot=lambda g,n,**k:g.screenshot(path=OUT/f"du-{n}.png",**k)
     def play(g,ks,seen=None,gl=False,snap=None):
         tasks=[]

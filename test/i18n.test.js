@@ -1,7 +1,7 @@
 const test=require('node:test'),A=require('node:assert/strict'),fs=require('fs'),R=__dirname+'/../',read=f=>fs.readFileSync(R+f,'utf8');
 const Lang=require('../src/i18n.js'),DB=require('../data/db.json'),C=require('../src/core.js'),D=require('../src/duel.js'),L={ru:require('../src/i18n/ru.json'),en:require('../src/i18n/en.json')};
 const CY=/[А-Яа-яЁё]/,flat=v=>typeof v==='string'?[v]:Object.values(v),holes=v=>[...new Set(flat(v).join(' ').match(/\{\w+\}/g)||[])].sort();
-const FILES=['src/index.src.html','src/scene3d.js','src/scene3d.css','src/core.js','src/duel.js','src/album.js','src/smoke.js','src/smoke-ui.js','src/save.js','src/sound.js','src/i18n.js','src/theme.js','scene.html'];
+const FILES=['src/index.src.html','src/scene3d.js','src/scene3d.css','src/core.js','src/duel.js','src/album.js','src/smoke.js','src/smoke-ui.js','src/picker.js','src/transfers.js','src/transfers-ui.js','src/save.js','src/sound.js','src/i18n.js','src/theme.js','scene.html'];
 const bare=s=>s.replace(/\/\*(?!(?:CSS3D|THEME|RU|EN)\*\/)[\s\S]*?\*\//g,'').replace(/(?<!:)\/\/[^\n]*/g,'');  // без комментариев
 test('в ru.json и en.json одинаковые ключи, пустых нет, подстановки те же',()=>{A.deepEqual(Object.keys(L.ru).sort(),Object.keys(L.en).sort());
  for(const l in L)for(const k in L[l]){const v=L[l][k];A.ok(flat(v).length&&flat(v).every(x=>typeof x==='string'&&x.trim()),l+' '+k);A.deepEqual(holes(v),holes(L.ru[k]),k);A.equal(Array.isArray(v),Array.isArray(L.ru[k]),k);if(l==='en')A.ok(!CY.test(flat(v).join()),k)}});

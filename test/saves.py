@@ -2,18 +2,19 @@
 Запуск: python3 test/saves.py [папка для скриншотов]"""
 import gzip,json,pathlib,sys
 from playwright.sync_api import sync_playwright as sp
+DAY0=int((__import__("time").time()+108e2-__import__("calendar").timegm((2026,12,25,0,0,0)))//86400)   # сколько дней прошло с первого: тесты играют в «день 1»
 R=pathlib.Path(__file__).resolve().parent.parent; OUT=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else "/tmp"); bad=0
 def say(ok,t):
     global bad; bad+=not ok; print("да " if ok else "НЕТ",t)
 OLD=gzip.decompress((R/"test/fixtures/old-index.html.gz").read_bytes()).decode(); NEW=(R/"index.html").read_text(); D=json.loads((R/"data/db.json").read_text())
 n=len(D["players"]); D2=dict(D,players=[dict(id=9000000,n="novichok")]+D["players"][::-1],prompts=[{**p,"a":[[n-i,t] for i,t in p["a"]]} for p in D["prompts"][::-1]])
-js=lambda d:json.dumps(d,ensure_ascii=False,separators=(",",":")).replace("</","<\\/"); assert NEW.count(js(D))==1; REB=NEW.replace(js(D),js(D2))
+js=lambda d:json.dumps(d,ensure_ascii=False,separators=(",",":")).replace("</","<\\/"); was=NEW[NEW.index('const DB=')+9:NEW.index(',OLD=')]; assert json.loads(was)['players']==D['players']; REB=NEW.replace(was,js(D2))
 NOGL="HTMLCanvasElement.prototype.getContext=(o=>function(t,...a){return /webgl/.test(t)?null:o.call(this,t,...a)})(HTMLCanvasElement.prototype.getContext);"
 with sp() as p:
     b=p.chromium.launch(channel="chrome"); c=b.new_context(locale="ru-RU",viewport=dict(width=390,height=780),device_scale_factor=2); html=[OLD]; day=[0]; err=[]
     c.route("**/*",lambda r:r.fulfill(body=html[0],content_type="text/html; charset=utf-8") if r.request.url=="http://ace.test/" else r.abort())
     def page():
-        g=c.new_page(); g.on("pageerror",lambda e:err.append(str(e))); g.add_init_script(NOGL+f"Date.now=(o=>()=>o()+{day[0]}*864e5)(Date.now)"); g.goto("http://ace.test/"); g.wait_for_timeout(300); return g
+        g=c.new_page(); g.on("pageerror",lambda e:err.append(str(e))); g.add_init_script(NOGL+f"Date.now=(o=>()=>o()-{DAY0}*864e5+{day[0]}*864e5)(Date.now)"); g.goto("http://ace.test/"); g.wait_for_timeout(300); return g
     def play(g,ks):
         for k in ks:
             g.wait_for_selector("#game:not([hidden])",timeout=8000); q=next(x for x in D["prompts"] if x["t"]["ru"]==g.inner_text("#task"))

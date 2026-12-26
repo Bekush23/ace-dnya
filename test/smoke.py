@@ -2,6 +2,7 @@
 Запуск: python3 test/smoke.py [папка] [win|lose|menu] [ширина] [ru|en]"""
 import json,pathlib,sys
 from playwright.sync_api import sync_playwright as sp
+DAY0=int((__import__("time").time()+108e2-__import__("calendar").timegm((2026,12,25,0,0,0)))//86400)   # сколько дней прошло с первого: тесты играют в «день 1»
 R=pathlib.Path(__file__).resolve().parent.parent; OUT=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else "/tmp"); ONLY=sys.argv[2] if len(sys.argv)>2 else ""; WD=int(sys.argv[3]) if len(sys.argv)>3 else 0; LG=sys.argv[4] if len(sys.argv)>4 else "ru"
 D=json.loads((R/"data/db.json").read_text()); X=json.loads((R/"data/smoke.json").read_text()); N={p["id"]:p["n"] for p in D["players"]}; T=json.loads((R/f"src/i18n/{LG}.json").read_text()); bad=0
 CNT={}
@@ -15,7 +16,7 @@ with sp() as p:
     def ctx(w): return b.new_context(locale="ru-RU" if LG=="ru" else "en-US",viewport=dict(width=w,height=780 if w<600 else 860),device_scale_factor=2 if w<600 else 1,has_touch=w<600,is_mobile=w<600)
     def page(c,day=0):
         g=c.new_page(); g.on("pageerror",lambda e:err.append(str(e))); g.on("console",lambda m:err.append(m.text) if m.type=="error" else None)
-        g.add_init_script(f"Date.now=(o=>()=>o()+{day}*864e5)(Date.now);window.clip=[];Object.defineProperty(navigator,'clipboard',{{value:{{writeText:async t=>{{clip.push(t)}}}}}});Object.defineProperty(navigator,'share',{{value:undefined}})")
+        g.add_init_script(f"Date.now=(o=>()=>o()-{DAY0}*864e5+{day}*864e5)(Date.now);window.clip=[];Object.defineProperty(navigator,'clipboard',{{value:{{writeText:async t=>{{clip.push(t)}}}}}});Object.defineProperty(navigator,'share',{{value:undefined}})")
         g.goto((R/"index.html").as_uri()); g.wait_for_timeout(700); return g
     def today(g): return X["order"][(g.evaluate("Math.floor((Date.now()+108e5-Date.UTC(2026,11,25))/864e5)+1")-1)%len(X["order"])]
     raw=lambda g:json.loads(g.evaluate("localStorage['ace-day-v1']"))
@@ -65,5 +66,5 @@ with sp() as p:
         for d in range(3): g=page(c,d); g.click("#play-smoke"); g.wait_for_timeout(300); g.fill("#sq",N[X["order"][d]]); g.keyboard.press("Enter"); g.wait_for_selector("#smres:not([hidden])",timeout=8000); s=g.inner_text("#smfacts"); g.click("#menu"); z=g.inner_text("#st-smoke"),g.inner_text("#st-ace"); g.close()
         say("3" in s and "3" in z[0] and T["streak.0"] in z[1],f"серия своя у режима: {s} | {z}")
         # без 3D
-        g=c.new_page(); g.on("pageerror",lambda e:err.append(str(e))); g.add_init_script("Date.now=(o=>()=>o()+5*864e5)(Date.now);HTMLCanvasElement.prototype.getContext=(o=>function(t,...a){return /webgl/.test(t)?null:o.call(this,t,...a)})(HTMLCanvasElement.prototype.getContext)"); g.goto((R/"index.html").as_uri()); g.wait_for_timeout(500); g.click("#play-smoke"); g.wait_for_timeout(300); shot(g,"flat"); g.fill("#sq",N[X["order"][5]]); g.keyboard.press("Enter"); g.wait_for_timeout(500); say(g.inner_text("#word")==N[X["order"][5]] and g.is_visible("#smres"),"без 3D: ник и итог на месте"); shot(g,"flat-end")
+        g=c.new_page(); g.on("pageerror",lambda e:err.append(str(e))); g.add_init_script(f"Date.now=(o=>()=>o()+{5-DAY0}*864e5)(Date.now);"+"HTMLCanvasElement.prototype.getContext=(o=>function(t,...a){return /webgl/.test(t)?null:o.call(this,t,...a)})(HTMLCanvasElement.prototype.getContext)"); g.goto((R/"index.html").as_uri()); g.wait_for_timeout(500); g.click("#play-smoke"); g.wait_for_timeout(300); shot(g,"flat"); g.fill("#sq",N[X["order"][5]]); g.keyboard.press("Enter"); g.wait_for_timeout(500); say(g.inner_text("#word")==N[X["order"][5]] and g.is_visible("#smres"),"без 3D: ник и итог на месте"); shot(g,"flat-end")
     say(not err,f"ошибки: {err}"); sys.stdout.flush(); __import__("os")._exit(bool(bad))

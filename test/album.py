@@ -2,6 +2,7 @@
 Запуск: python3 test/album.py [папка для скриншотов]"""
 import json,pathlib,re,sys
 from playwright.sync_api import sync_playwright as sp
+DAY0=int((__import__("time").time()+108e2-__import__("calendar").timegm((2026,12,25,0,0,0)))//86400)   # сколько дней прошло с первого: тесты играют в «день 1»
 R=pathlib.Path(__file__).resolve().parent.parent; OUT=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else "/tmp"); bad=0
 HTML=(R/"index.html").read_text(); D=json.loads((R/"data/db.json").read_text()); U="http://ace.test/"; P=D["players"]; K="ace-day-v1"
 def say(ok,t):
@@ -13,7 +14,7 @@ with sp() as p:
     def profile(w=390):
         c=b.new_context(locale="ru-RU",viewport=dict(width=w,height=780),device_scale_factor=2,has_touch=w<500,is_mobile=w<500); c.route("**/*",lambda r:r.fulfill(body=HTML,content_type="text/html; charset=utf-8") if r.request.url==U else r.abort()); return c
     def page(c,js="",day=0,gl=False):
-        g=c.new_page(); g.on("pageerror",lambda e:err.append(str(e))); g.add_init_script(("" if gl else NOGL)+js+f"Date.now=(o=>()=>o()+{day}*864e5)(Date.now)"); g.goto(U); g.wait_for_timeout(700 if gl else 250); return g
+        g=c.new_page(); g.on("pageerror",lambda e:err.append(str(e))); g.add_init_script(("" if gl else NOGL)+js+f"Date.now=(o=>()=>o()-{DAY0}*864e5+{day}*864e5)(Date.now)"); g.goto(U); g.wait_for_timeout(700 if gl else 250); return g
     shot=lambda g,n,**k:g.screenshot(path=OUT/f"al-{n}.png",**k)
     wide=lambda g:g.evaluate("document.documentElement.scrollWidth<=innerWidth")
     st=lambda g:json.loads(g.evaluate(f"localStorage['{K}']"))

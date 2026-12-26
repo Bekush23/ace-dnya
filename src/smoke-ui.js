@@ -1,11 +1,11 @@
 /* Экран «Кто в дыму?». Вставляется в общий скрипт страницы: S, tr, el, put, show и сцена A оттуда. Правила в src/smoke.js.
    S.sm: {days: {день: партия}, arc: {день архива: партия}}; тренировка SM.x нигде не хранится */
 const SB=smokeBase(DB,SX);
-let SM=null,smPick=[],smAt=-1;                             // SM: {kind: 'day'|'arc'|'train', day, x: партия}; smPick: варианты под полем
+let SM=null;                                               // SM: {kind: 'day'|'arc'|'train', day, x: партия}
 const smAll=()=>S.sm||={days:{},arc:{}};
 const smGood=x=>x&&SB.has(x.t)?x:undefined;                     // игрока могли убрать из списка: тогда начинаем день заново
 const smRes=x=>x&&smokeDone(x)?tr('of',{a:smokeWon(x)?x.g.length:'X',b:TRIES}):'';
-function smStart(kind,day,x){SM={kind,day,x};S.dev||='local';smPick=[];$('smbox').hidden=true;off();stop();word('');show('smoke');smDraw();smScene(true);scrollTo(0,0);if(!smokeDone(x)&&matchMedia('(hover:hover) and (pointer:fine)').matches)$('sq').focus({preventScroll:true})}
+function smStart(kind,day,x){SM={kind,day,x};S.dev||='local';$('smbox').hidden=true;off();stop();word('');show('smoke');smDraw();smScene(true);scrollTo(0,0);if(!smokeDone(x)&&matchMedia('(hover:hover) and (pointer:fine)').matches)$('sq').focus({preventScroll:true})}
 /* день архива играется отдельно от S.sm.days: на серию он не влияет, даже если начат ещё в свой день */
 const smPast=d=>moreGuesses(smGood(S.sm?.days[d]),smGood(S.sm?.arc[d]));
 function smOpen(kind,day){const o=smAll(),fresh=()=>({t:smokeTarget(day,SX),g:[]});let x;
@@ -25,7 +25,7 @@ function smCard(p,n,fresh){const li=el('li','try'+(fresh?' fresh':'')),h=el('h3'
   const say=el('span','sr',`, ${tr(SMS[c.s])}${c.d&&c.s<2?', '+tr(c.d>0?'sm.more':'sm.less'):''}`);v.append(say);dl.append(d)});return li}
 function smDraw(fresh){const {x,kind,day}=SM,done=smokeDone(x),n=x.g.length;
  $('smh').textContent=tr('sm.name');$('smtry').textContent=(kind==='train'?tr('train'):tr(kind==='arc'?'day.arc':'day',{n:day}))+(done?'':'. '+tr('sm.try',{n:n+1,of:TRIES}));
- $('sf').hidden=done;if(done)smNote('');else if(!fresh)smNote(n?'':'sm.first');smList([]);
+ $('sf').hidden=done;if(done)smNote('');else if(!fresh)smNote(n?'':'sm.first');SP.list([]);
  const L=$('smlist');L.textContent='';x.g.forEach((p,i)=>L.prepend(smCard(p,i+1,fresh&&i===n-1)));
  const K=$('smkey');K.textContent='';[2,1,0].forEach(s=>{const li=el('li','key s'+s),i=el('i');i.innerHTML=sign(s);li.append(i,tr(SMS[s]));K.append(li)});for(const t of tr('sm.h'))K.append(el('li','',t));
  $('smres').hidden=!done||acting;if(done)smResult()}
@@ -46,24 +46,13 @@ async function smEnd(){const x=SM.x,won=smokeWon(x),at=SM;$('sq').blur();scrollT
  acting=true;$('smres').hidden=true;const late=setTimeout(()=>A?.skip(),6e3);await A.play('unveil',{name:nick(x.t),win:won});clearTimeout(late);acting=false;if(SM===at&&!$('smoke').hidden)$('smres').hidden=false}
 
 /* ---------- ввод ---------- */
-const smHint=i=>{const f=SB.facts(i);return[f.land==null?'':two(SB.lands[f.land]),f.team==null?'':SB.teams[f.team]].filter(Boolean).join(', ')};
-function smList(list){smPick=list;smAt=-1;const L=$('sl');L.textContent='';L.hidden=!list.length;$('sq').setAttribute('aria-expanded',!!list.length);$('sq').removeAttribute('aria-activedescendant');
- list.forEach((i,k)=>{const li=el('li');li.id='sl'+k;li.setAttribute('role','option');li.setAttribute('aria-selected',false);li.append(el('b','',DB.players[i].n),el('span','',smHint(i)));li.onpointerdown=e=>e.preventDefault();li.onclick=()=>smGuess(i);L.append(li)})}
-const smMove=d=>{const n=smPick.length;if(!n)return;smAt=(smAt+d+(smAt<0&&d<0?1:0)+n)%n;[...$('sl').children].forEach((e,k)=>e.setAttribute('aria-selected',k===smAt));$('sq').setAttribute('aria-activedescendant','sl'+smAt)};
 const smUsed=()=>SM.x.g.map(p=>SB.ix.get(p)).filter(i=>i!=null);
-const smShake=(k,p)=>{smNote(k,p,true);$('sf').classList.remove('shake');void $('sf').offsetWidth;$('sf').classList.add('shake')};
-function smGuess(i){const p=DB.players[i],x=SM.x;if(acting||smokeDone(x))return;if(x.g.includes(p.id)){smList([]);$('sq').select();return smShake('sm.used',{nick:p.n})}
+function smGuess(i){const p=DB.players[i],x=SM.x;if(acting||smokeDone(x))return;if(x.g.includes(p.id)){SP.list([]);$('sq').select();return SP.shake('sm.used',{nick:p.n})}
  x.g.push(p.id);$('sq').value='';smNote('');const done=smokeDone(x);if(smokeWon(x)&&collect(S.col,S.dev,p.id,smokeTier(x.g.length)))x.nw=1;
  save();if(done)acting=!!A;smDraw(true);if(done)smEnd();else{smScene();$('sq').focus({preventScroll:true})}}
-$('sq').oninput=()=>{smNote('');smList(suggest($('sq').value,DB,smUsed()))};
-$('sq').onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if($('sl').hidden)$('sq').oninput();smMove(e.key==='ArrowDown'?1:-1)}else if(e.key==='Escape')smList([])};
-$('sq').onfocus=()=>{fit();if($('sq').value)$('sq').oninput()};$('sq').onblur=()=>{smList([]);setTimeout(fit,0)};
-$('sf').onsubmit=e=>{e.preventDefault();if(smAt>=0)return smGuess(smPick[smAt]);const r=findPlayer($('sq').value,DB);
- if(r.status==='empty')return $('sq').focus();if(r.status==='ok')return smGuess(r.i);if(r.status==='unknown')return smShake('sm.unknown');
- const free=r.list.filter(i=>!smUsed().includes(i)).slice(0,6);if(!free.length)return smShake('sm.used',{nick:DB.players[r.list[0]].n});$('sq').focus();smList(free);smShake('sm.many')};
+const SP=picker({f:'sf',q:'sq',l:'sl',used:smUsed,guess:smGuess,note:smNote});
 
 /* ---------- поделиться ---------- */
 const smShareText=()=>smokeText(SM.day,SB,SM.x,pub()?location.origin+location.pathname:'');
-$('smshare').onclick=async()=>{const t=smShareText();if(navigator.share&&matchMedia('(pointer:coarse)').matches)try{return await navigator.share({text:t})}catch(e){if(e.name==='AbortError')return}
- $('smbox').value=t;$('smbox').hidden=false;try{await navigator.clipboard.writeText(t);put('smshare','copied')}catch{$('smbox').focus();$('smbox').select();put('smshare','copy.hand')}};
+$('smshare').onclick=()=>shareOut(smShareText(),'smbox','smshare');
 $('smmore').onclick=smTrain;

@@ -109,4 +109,6 @@ function shareText(day, rounds, url) {
   const sum = rounds.reduce((a, r) => a + score(r.tier, r.dbl), 0);
   return `${Lang.t('share.text', { day, n: sum })}\n${rounds.map(r => MARK[r.tier]).join('')}` + (url ? `\n${url}` : '');
 }
-if (typeof module !== 'undefined') module.exports = { strip, dist, index, nearest, ALIAS, EPOCH, DAY, norm, phon, match, dayIndex, nextDayAt, dailySet, score, streak, shareText, shuffle };
+/* ответы заданий в собранной странице: по три знака base36 на ответ (место игрока * 4 + редкость), упаковывает build.py */
+const unpackAnswers = s => typeof s === 'string' ? (s.match(/.{3}/g) || []).map(x => { const n = parseInt(x, 36); return [n >> 2, n & 3]; }) : s;
+if (typeof module !== 'undefined') module.exports = { unpackAnswers, strip, dist, index, nearest, ALIAS, EPOCH, DAY, norm, phon, match, dayIndex, nextDayAt, dailySet, score, streak, shareText, shuffle };

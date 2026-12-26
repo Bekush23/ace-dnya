@@ -4,7 +4,7 @@ import base64,html,json,pathlib,re
 r=pathlib.Path(__file__).parent
 SITE="https://bekush23.github.io/ace-dnya/"   # адрес после публикации. От него зависят hreflang, canonical и картинка для ссылок
 URL={"ru":SITE,"en":SITE+"en/"}
-parts={"/*THEME*/":"src/theme.js","/*RU*/":"src/i18n/ru.json","/*EN*/":"src/i18n/en.json","/*I18N*/":"src/i18n.js","/*CSS3D*/":"src/scene3d.css","/*CORE*/":"src/core.js","/*SAVE*/":"src/save.js","/*DUEL*/":"src/duel.js","/*ALBUM*/":"src/album.js","/*SMOKE*/":"src/smoke.js","/*SMOKEUI*/":"src/smoke-ui.js","/*XDB*/":"data/smoke.json","/*THREE*/":"vendor/three.min.js","/*SCENE3D*/":"src/scene3d.js","/*SOUND*/":"src/sound.js","/*DB*/":"data/db.json","/*OLD*/":"data/legacy.json"}
+parts={"/*THEME*/":"src/theme.js","/*RU*/":"src/i18n/ru.json","/*EN*/":"src/i18n/en.json","/*I18N*/":"src/i18n.js","/*CSS3D*/":"src/scene3d.css","/*CORE*/":"src/core.js","/*SAVE*/":"src/save.js","/*DUEL*/":"src/duel.js","/*ALBUM*/":"src/album.js","/*SMOKE*/":"src/smoke.js","/*PICK*/":"src/picker.js","/*SMOKEUI*/":"src/smoke-ui.js","/*TRANS*/":"src/transfers.js","/*TRANSUI*/":"src/transfers-ui.js","/*TDB*/":"data/transfers.json","/*XDB*/":"data/smoke.json","/*THREE*/":"vendor/three.min.js","/*SCENE3D*/":"src/scene3d.js","/*SOUND*/":"src/sound.js","/*DB*/":"data/db.json","/*OLD*/":"data/legacy.json"}
 src=(r/"src/index.src.html").read_text()
 e=lambda s:html.escape(s,quote=True)
 hue=lambda n:re.search(rf"\b{n} = '(#\w+)'",(r/"src/theme.js").read_text())[1]   # цвета значка тоже из палитры
@@ -15,6 +15,12 @@ def head(l,t):
       *(f'<link rel="alternate" hreflang="{k}" href="{u}">' for k,u in [*URL.items(),("x-default",URL["en"])]),
       m("og:type","website"),m("og:site_name",t["title"]),m("og:title",t["title"]),m("og:description",t["meta.desc"]),m("og:url",URL[l]),m("og:locale",{"ru":"ru_RU","en":"en_US"}[l]),
       m("og:image",URL[l]+"og.jpg"),m("og:image:width","1200"),m("og:image:height","630"),m("twitter:card","summary_large_image","name")])
+# ответы заданий занимают треть базы: на странице это строки, разбирает их unpackAnswers в src/core.js
+def b36(n): return "".join("0123456789abcdefghijklmnopqrstuvwxyz"[n//k%36] for k in (1296,36,1))
+def pack(f,x):
+    if f.endswith("db.json"):
+        for p in x["prompts"]: assert all(i<11664 and 0<t<4 for i,t in p["a"]); p["a"]="".join(b36(i*4+t) for i,t in p["a"])
+    return x
 # карточки главного меню: третий режим - это строка в src/modes.json, тексты в src/i18n и запись в MODES (src/index.src.html)
 def modes():
     return "\n".join(f'''  <article class="mode" id="mode-{m["id"]}"><h2 data-t="{m["name"]}"></h2><p data-t="{m["lead"]}"></p><p class="st" id="st-{m["id"]}"></p>
@@ -26,6 +32,6 @@ for l in URL:
     s=re.sub(r'\sdata-l="([^"]+)"',lambda m:m[0]+"".join(f' {a}="{e(t[k])}"' for a,k in (x.split(":") for x in m[1].split(";"))),s)
     for k,f in parts.items():
         assert s.count(k)==1,k
-        x=(r/f).read_text(); s=s.replace(k,json.dumps(json.loads(x),ensure_ascii=False,separators=(",",":")).replace("</","<\\/") if f.endswith("json") else x.replace("</script","<\\/script"))
+        x=(r/f).read_text(); s=s.replace(k,json.dumps(pack(f,json.loads(x)),ensure_ascii=False,separators=(",",":")).replace("</","<\\/") if f.endswith("json") else x.replace("</script","<\\/script"))
     s=re.sub(r"FONT:([\w-]+)",lambda m:"data:font/woff2;base64,"+base64.b64encode((r/"vendor/fonts"/(m[1]+".woff2")).read_bytes()).decode(),s)  # шрифты внутри файла
     out=r/("index.html" if l=="ru" else f"{l}/index.html"); out.parent.mkdir(exist_ok=True); out.write_text(s); print(out.relative_to(r),len(s.encode()))

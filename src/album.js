@@ -1,6 +1,6 @@
 /* Коллекция. col: {номер игрока: {b: лучший результат 1..3, n: {устройство: [раз назван, из них эйсов]}}}.
    Счётчик у каждого устройства свой, поэтому один код можно вставить дважды и ничего не удвоится. */
-if (typeof module !== 'undefined') Object.assign(globalThis, require('./duel.js'), require('./smoke.js'));
+if (typeof module !== 'undefined') Object.assign(globalThis, require('./duel.js'), require('./smoke.js'), require('./transfers.js'));
 function collect(col, dev, p, tier) {                      // -> true, если игрок новый
   const isNew = !Object.hasOwn(col, p), x = col[p] ||= { b: tier, n: {} }, n = x.n[dev] ||= [0, 0];
   x.b = Math.max(x.b, tier); n[0]++; if (tier === 3) n[1]++;
@@ -23,10 +23,10 @@ function mergeSave(s, t) {
   for (const d in t.days) days[d] = better(days[d], t.days[d]);
   for (const r of [...(t.duels || []), ...(s.duels || [])]) duels.set(key(r), better(duels.get(key(r)), r));
   const arc = { ...s.arc }; for (const d in t.arc) arc[d] = better(arc[d], t.arc[d]);
-  return { ...s, days, duels: [...duels.values()], col: mergeCol(s.col, t.col), name: s.name || t.name, ...(s.arc || t.arc ? { arc } : {}), ...(s.sm || t.sm ? { sm: mergeSmoke(s.sm, t.sm) } : {}) };
+  return { ...s, days, duels: [...duels.values()], col: mergeCol(s.col, t.col), name: s.name || t.name, ...(s.arc || t.arc ? { arc } : {}), ...(s.sm || t.sm ? { sm: mergeSmoke(s.sm, t.sm) } : {}), ...(s.tf || t.tf ? { tf: mergeTrans(s.tf, t.tf) } : {}) };
 }
 /* код переноса. Чужой код может быть любым, поэтому разбираем его по полям и лишнее не берём */
-const packSave = s => { const b = 'ace1.' + to64(JSON.stringify({ days: s.days, duels: s.duels || [], col: s.col, name: s.name, ...(s.arc && { arc: s.arc }), ...(s.sm && { sm: { days: s.sm.days, arc: s.sm.arc } }) })); return b + '.' + digest(b); };
+const packSave = s => { const b = 'ace1.' + to64(JSON.stringify({ days: s.days, duels: s.duels || [], col: s.col, name: s.name, ...(s.arc && { arc: s.arc }), ...(s.sm && { sm: { days: s.sm.days, arc: s.sm.arc } }), ...(s.tf && { tf: { days: s.tf.days, arc: s.tf.arc } }) })); return b + '.' + digest(b); };
 function unpackSave(text, today) {
   try {
     const s = String(text).replace(/\s+/g, ''), m = s.match(/^(ace1\.([\w-]+))\.([0-9a-z]+)$/);
@@ -42,7 +42,7 @@ function unpackSave(text, today) {
       const n = {}; for (const [d, c] of Object.entries(v.n)) { if (!/^[0-9a-z]{4,8}$/.test(d) || !int(c[0], 1, 1e6) || !int(c[1], 0, c[0])) throw 0; n[d] = [c[0], c[1]]; }
       col[+p] = { b: v.b, n };
     }
-    return { days, col, duels: x.duels.map(game).filter(r => r.every(y => y.id)), name: typeof x.name === 'string' ? cleanName(x.name) : undefined, ...(x.arc && { arc: some(x.arc, game) }), ...(x.sm && { sm: { days: some(x.sm.days, fog), arc: some(x.sm.arc, fog) } }) };
+    return { days, col, duels: x.duels.map(game).filter(r => r.every(y => y.id)), name: typeof x.name === 'string' ? cleanName(x.name) : undefined, ...(x.arc && { arc: some(x.arc, game) }), ...(x.sm && { sm: { days: some(x.sm.days, fog), arc: some(x.sm.arc, fog) } }), ...(x.tf && { tf: { days: some(x.tf.days, cleanTrans), arc: some(x.tf.arc, cleanTrans) } }) };
   } catch { return null; }
 }
 /* разделы: сверху те, где осталось меньше всего, собранные в конце. list: места игроков в базе */
