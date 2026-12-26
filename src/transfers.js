@@ -45,5 +45,10 @@ function cleanTrans(v) {
 const transYears = y => y.map(([a, b]) => b === 0 ? Lang.t('tf.since', { y: a }) : a === b ? '' + a : a + '–' + b).join(', ');
 /* «со 2-й», но «с 1-й» и «с 3-й» */
 const transResult = x => { const { k, m } = transPaid(x); return x.w ? Lang.t(k === 2 ? 'tf.from2' : 'tf.from', { k, n: m }) : Lang.t('tf.lost', { n: m }); };
-const transText = (day, x, url) => Lang.t('tf.share', { day, res: transResult(x) }) + (url ? '\n' + url : '');
-if (typeof module !== 'undefined') module.exports = { transBase, transTarget, transOpen, transFree, transPaid, transHints, transDone, transPoints, transScore, transTier, transCheck, mergeTrans, cleanTrans, transYears, transResult, transText };
+/* клетка на каждую платную команду: номер цвета THEME.answer, -1: открывать не пришлось. Та же строка в итоге дня */
+const transCells = x => { const { k, m } = transPaid(x); return Array.from({ length: m }, (_, i) => i >= k ? -1 : x.w && i === k - 1 ? 2 : 0); };
+const transText = (day, x, url) => {
+  const { signs, blank } = typeof THEME !== 'undefined' ? THEME : require('./theme.js');
+  return [Lang.t('tf.share', { day, res: transResult(x) }), transCells(x).map(c => c < 0 ? blank : signs[c]).join(''), ...(url ? [url] : [])].join('\n');
+};
+if (typeof module !== 'undefined') module.exports = { transBase, transTarget, transOpen, transFree, transPaid, transHints, transDone, transPoints, transScore, transTier, transCheck, mergeTrans, cleanTrans, transYears, transResult, transCells, transText };

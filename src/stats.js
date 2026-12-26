@@ -6,7 +6,6 @@ const smokePoints = x => smokeWon(x) ? Math.round(100 * (TRIES + 1 - x.g.length)
 /* сколько клеток закрашено в строке режима: номера цветов (THEME.result в «7 раундах», THEME.answer в остальных), -1: клетка не понадобилась */
 const aceCells = r => r.map(x => x.tier);
 const smokeCells = x => Array.from({ length: TRIES }, (_, i) => i >= x.g.length ? -1 : smokeWon(x) && i === x.g.length - 1 ? 2 : 0);
-const transCells = x => { const { k, m } = transPaid(x); return Array.from({ length: m }, (_, i) => i >= k ? -1 : x.w && i === k - 1 ? 2 : 0); };
 /* итог дня: три законченные партии -> {total, rows: [{id, name, res, pts, cells}]} */
 function dayTotal(r, s, t) {
   const p = transPaid(t);

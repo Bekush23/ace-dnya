@@ -55,6 +55,7 @@ with sp() as p:
     line=g.evaluate("[...new Set([...document.querySelectorAll('#tfsvg .on')].map(e=>getComputedStyle(e).stroke))]"); pins=g.evaluate("[...new Set([...document.querySelectorAll('#tfroute .on i')].map(e=>getComputedStyle(e).backgroundColor))]")
     if WIN: say(css("#tfroute .end b")==OK and css("#tfroute .end b","color")==DARK and line==pins==[OK],f"ник и маршрут зелёные: {line} {pins}"); say(f[0] and "74, 222, 128" in f[2],"вспышка зелёная")
     else: say(OK not in line+pins+[css("#tfroute .end b")],"при поражении маршрут прежний")
+    g.click("#tfshare"); g.wait_for_timeout(150); s=g.evaluate("clip.at(-1)").split("\n"); n=size(D)-X["free"][D]; say(len(s[1])==n and bool(re.fullmatch("⬛⬛🟩⬜*" if WIN else "⬛+",s[1])) and N[t] not in "".join(s),"«Поделиться»: "+" / ".join(s))
     say(before!=OK,"до победы маршрут прежний"); g.click("#menu")
     # статистика и цвета редкости
     g.click("#stat"); bars=lambda n:g.evaluate("n=>[...document.querySelectorAll('#stbox .chart')[n].querySelectorAll('li')].filter(e=>+e.querySelector('b').textContent).map(e=>[e.className,getComputedStyle(e.querySelector('i')).backgroundColor])",n); z=bars(0)+bars(1); say(len(z)==2 and all((y==OK)==WIN and (x!="x")==WIN for x,y in z),f"столбцы статистики: {z}"); shot("stats",True)
